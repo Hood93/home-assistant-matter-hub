@@ -189,9 +189,7 @@ function readEnergyMwh(
 ): number | null {
   let energyMwh: number | null = null;
 
-  const attrs = entity.state?.attributes as
-    | SensorDeviceAttributes
-    | undefined;
+  const attrs = entity.state?.attributes as SensorDeviceAttributes | undefined;
   if (attrs?.device_class === SensorDeviceClass.energy) {
     const value = numericState(entity.state?.state);
     if (value != null) {
@@ -256,8 +254,7 @@ namespace StandaloneEnergyServer {
 }
 
 const energyAccuracy = {
-  measurementType:
-    ElectricalPowerMeasurement.MeasurementType.ElectricalEnergy,
+  measurementType: ElectricalPowerMeasurement.MeasurementType.ElectricalEnergy,
   measured: true,
   minMeasuredValue: -1_000_000,
   maxMeasuredValue: 100_000_000_000,

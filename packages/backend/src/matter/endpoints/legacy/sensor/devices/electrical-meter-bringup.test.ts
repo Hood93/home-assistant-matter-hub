@@ -320,9 +320,13 @@ describe("electrical meter bring-up (#419 seeding)", () => {
       true,
     );
     expect(
-      Number(state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy),
+      Number(
+        state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy,
+      ),
     ).toBe(12_500_000);
-    expect(state.electricalEnergyMeasurement.cumulativeEnergyImported).toBeNull();
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyImported,
+    ).toBeNull();
     expect(violations()).toEqual([]);
   });
 
@@ -330,17 +334,14 @@ describe("electrical meter bring-up (#419 seeding)", () => {
     ["2730", -2_730_000],
     ["-2730", -2_730_000],
     ["0", 0],
-  ])(
-    "normalizes solar generation %s W to Matter direction",
-    async (value, expected) => {
-      const snapshot = await bringUp(
-        sensorEntity("sensor.pv_power", value, "power", "W"),
-        { entityId: "sensor.pv_power", matterDeviceType: "solar_power" },
-      );
-      expect(snapshot.activePower).toBe(expected);
-      expect(violations()).toEqual([]);
-    },
-  );
+  ])("normalizes solar generation %s W to Matter direction", async (value, expected) => {
+    const snapshot = await bringUp(
+      sensorEntity("sensor.pv_power", value, "power", "W"),
+      { entityId: "sensor.pv_power", matterDeviceType: "solar_power" },
+    );
+    expect(snapshot.activePower).toBe(expected);
+    expect(violations()).toEqual([]);
+  });
 
   it("maps a companion lifetime solar counter without treating it as imported energy", async () => {
     const total = sensorEntity("sensor.pv_total", "18448.8", "energy", "kWh");
@@ -364,31 +365,40 @@ describe("electrical meter bring-up (#419 seeding)", () => {
     // biome-ignore lint/suspicious/noExplicitAny: read cluster state
     const state = endpoint.state as any;
     expect(
-      Number(state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy),
+      Number(
+        state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy,
+      ),
     ).toBe(18_448_800_000);
-    expect(state.electricalEnergyMeasurement.cumulativeEnergyImported).toBeNull();
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyImported,
+    ).toBeNull();
     expect(violations()).toEqual([]);
   });
 
   it("keeps the previous generated energy when the counter becomes unavailable", async () => {
-    await bringUp(
-      sensorEntity("sensor.pv_total", "12.5", "energy", "kWh"),
-      { entityId: "sensor.pv_total", matterDeviceType: "solar_power" },
-    );
+    await bringUp(sensorEntity("sensor.pv_total", "12.5", "energy", "kWh"), {
+      entityId: "sensor.pv_total",
+      matterDeviceType: "solar_power",
+    });
     await endpoint.setStateOf(HomeAssistantEntityBehavior, {
       entity: sensorEntity("sensor.pv_total", "unavailable", "energy", "kWh"),
     });
     // biome-ignore lint/suspicious/noExplicitAny: read cluster state
     const state = endpoint.state as any;
     expect(
-      Number(state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy),
+      Number(
+        state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy,
+      ),
     ).toBe(12_500_000);
   });
 
   it("preserves the legacy electrical_sensor override", async () => {
     const snapshot = await bringUp(
       sensorEntity("sensor.legacy_energy", "12.5", "energy", "kWh"),
-      { entityId: "sensor.legacy_energy", matterDeviceType: "electrical_sensor" },
+      {
+        entityId: "sensor.legacy_energy",
+        matterDeviceType: "electrical_sensor",
+      },
     );
     expect(snapshot.cumulativeEnergy).toBe(12_500_000);
   });
