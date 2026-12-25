@@ -285,10 +285,11 @@ describe("electrical meter bring-up (#419 seeding)", () => {
 
     expect(snapshot.deviceTypes).toContain(SOLAR_POWER);
     expect(snapshot.deviceTypes).not.toContain(ELECTRICAL_METER);
+    expect(snapshot.activePower).toBe(-800_000);
   });
 
   // SolarPower needs a wired PowerSource tagged Grid and an ElectricalSensor
-  // with Voltage, ActiveCurrent and ExportedEnergy. Nothing maps them, so null.
+  // with Voltage, ActiveCurrent and ExportedEnergy. A solar counter is exported.
   it("gives SolarPower the components its device type requires", async () => {
     const snapshot = await bringUp(
       sensorEntity("sensor.pv_energy", "12.5", "energy", "kWh"),
@@ -301,7 +302,7 @@ describe("electrical meter bring-up (#419 seeding)", () => {
       POWER_SOURCE,
       BRIDGED_NODE,
     ]);
-    expect(snapshot.cumulativeEnergy).toBe(12_500_000);
+    expect(snapshot.cumulativeEnergy).toBeNaN();
     // biome-ignore lint/suspicious/noExplicitAny: read cluster state
     const state = endpoint.state as any;
     expect(state.powerSource.featureMap.wired).toBe(true);
@@ -319,8 +320,76 @@ describe("electrical meter bring-up (#419 seeding)", () => {
       true,
     );
     expect(
-      state.electricalEnergyMeasurement.cumulativeEnergyExported,
-    ).toBeNull();
+      Number(state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy),
+    ).toBe(12_500_000);
+    expect(state.electricalEnergyMeasurement.cumulativeEnergyImported).toBeNull();
     expect(violations()).toEqual([]);
+  });
+
+  it.each([
+    ["2730", -2_730_000],
+    ["-2730", -2_730_000],
+    ["0", 0],
+  ])(
+    "normalizes solar generation %s W to Matter direction",
+    async (value, expected) => {
+      const snapshot = await bringUp(
+        sensorEntity("sensor.pv_power", value, "power", "W"),
+        { entityId: "sensor.pv_power", matterDeviceType: "solar_power" },
+      );
+      expect(snapshot.activePower).toBe(expected);
+      expect(violations()).toEqual([]);
+    },
+  );
+
+  it("maps a companion lifetime solar counter without treating it as imported energy", async () => {
+    const total = sensorEntity("sensor.pv_total", "18448.8", "energy", "kWh");
+    env.set(EntityStateProvider, {
+      getState: (id: string) =>
+        id === total.entity_id ? total.state : undefined,
+      getNumericState: (id: string) =>
+        id === total.entity_id ? 18448.8 : null,
+      getBatteryPercent: () => null,
+      // biome-ignore lint/suspicious/noExplicitAny: test stub
+    } as any);
+    const snapshot = await bringUp(
+      sensorEntity("sensor.pv_power", "1230", "power", "W"),
+      {
+        entityId: "sensor.pv_power",
+        matterDeviceType: "solar_power",
+        energyEntity: "sensor.pv_total",
+      },
+    );
+    expect(snapshot.activePower).toBe(-1_230_000);
+    // biome-ignore lint/suspicious/noExplicitAny: read cluster state
+    const state = endpoint.state as any;
+    expect(
+      Number(state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy),
+    ).toBe(18_448_800_000);
+    expect(state.electricalEnergyMeasurement.cumulativeEnergyImported).toBeNull();
+    expect(violations()).toEqual([]);
+  });
+
+  it("keeps the previous generated energy when the counter becomes unavailable", async () => {
+    await bringUp(
+      sensorEntity("sensor.pv_total", "12.5", "energy", "kWh"),
+      { entityId: "sensor.pv_total", matterDeviceType: "solar_power" },
+    );
+    await endpoint.setStateOf(HomeAssistantEntityBehavior, {
+      entity: sensorEntity("sensor.pv_total", "unavailable", "energy", "kWh"),
+    });
+    // biome-ignore lint/suspicious/noExplicitAny: read cluster state
+    const state = endpoint.state as any;
+    expect(
+      Number(state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy),
+    ).toBe(12_500_000);
+  });
+
+  it("preserves the legacy electrical_sensor override", async () => {
+    const snapshot = await bringUp(
+      sensorEntity("sensor.legacy_energy", "12.5", "energy", "kWh"),
+      { entityId: "sensor.legacy_energy", matterDeviceType: "electrical_sensor" },
+    );
+    expect(snapshot.cumulativeEnergy).toBe(12_500_000);
   });
 });

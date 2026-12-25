@@ -1,4 +1,5 @@
 import {
+  type EntityMappingConfig,
   type HomeAssistantEntityInformation,
   type SensorDeviceAttributes,
   SensorDeviceClass,
@@ -106,6 +107,16 @@ class StandalonePowerServer extends PowerFeaturedBase {
       }
     }
 
+    // Solar generation-only sensors may report positive magnitudes in HA.
+    // Matter reports power flowing out of the endpoint as negative.
+    if (
+      mapping?.matterDeviceType === "solar_power" &&
+      patch.activePower != null
+    ) {
+      patch.activePower =
+        patch.activePower === 0 ? 0 : -Math.abs(patch.activePower);
+    }
+
     if (Object.keys(patch).length > 0) applyPatchState(this.state, patch);
   }
 }
@@ -127,11 +138,11 @@ export const PowerServer = StandalonePowerServer.set({
     {
       measurementType: ElectricalPowerMeasurement.MeasurementType.ActivePower,
       measured: true,
-      minMeasuredValue: -1_000_000,
+      minMeasuredValue: -100_000_000,
       maxMeasuredValue: 100_000_000,
       accuracyRanges: [
         {
-          rangeMin: -1_000_000,
+          rangeMin: -100_000_000,
           rangeMax: 100_000_000,
           fixedMax: 1000,
         },
@@ -171,6 +182,34 @@ const EnergyFeaturedBase = EnergyBase.with(
   "ImportedEnergy",
 );
 
+function readEnergyMwh(
+  entity: HomeAssistantEntityInformation,
+  mapping: EntityMappingConfig | undefined,
+  getStateProvider: () => EntityStateProvider,
+): number | null {
+  let energyMwh: number | null = null;
+
+  const attrs = entity.state?.attributes as
+    | SensorDeviceAttributes
+    | undefined;
+  if (attrs?.device_class === SensorDeviceClass.energy) {
+    const value = numericState(entity.state?.state);
+    if (value != null) {
+      energyMwh = toMatterMilli(value, "energy", attrs.unit_of_measurement);
+    }
+  }
+
+  if (mapping?.energyEntity) {
+    const mapped = mappedMilli(
+      getStateProvider(),
+      mapping.energyEntity,
+      "energy",
+    );
+    if (mapped != null) energyMwh = mapped;
+  }
+  return energyMwh;
+}
+
 // Energy server for standalone electrical sensors. Reads the primary entity when
 // it is an energy sensor, plus a mapped energy companion for lifetime totals.
 // biome-ignore lint/correctness/noUnusedVariables: Used via namespace
@@ -188,24 +227,11 @@ class StandaloneEnergyServer extends EnergyFeaturedBase {
   }
 
   private update(entity: HomeAssistantEntityInformation) {
-    let energyMwh: number | null = null;
-
-    const attrs = entity.state?.attributes as
-      | SensorDeviceAttributes
-      | undefined;
-    if (attrs?.device_class === SensorDeviceClass.energy) {
-      const value = numericState(entity.state?.state);
-      if (value != null) {
-        energyMwh = toMatterMilli(value, "energy", attrs.unit_of_measurement);
-      }
-    }
-
-    const mapping = this.agent.get(HomeAssistantEntityBehavior).state.mapping;
-    if (mapping?.energyEntity) {
-      const stateProvider = this.agent.env.get(EntityStateProvider);
-      const mapped = mappedMilli(stateProvider, mapping.energyEntity, "energy");
-      if (mapped != null) energyMwh = mapped;
-    }
+    const energyMwh = readEnergyMwh(
+      entity,
+      this.agent.get(HomeAssistantEntityBehavior).state.mapping,
+      () => this.agent.env.get(EntityStateProvider),
+    );
 
     if (energyMwh == null) return;
 
@@ -229,24 +255,26 @@ namespace StandaloneEnergyServer {
   export class State extends EnergyFeaturedBase.State {}
 }
 
+const energyAccuracy = {
+  measurementType:
+    ElectricalPowerMeasurement.MeasurementType.ElectricalEnergy,
+  measured: true,
+  minMeasuredValue: -1_000_000,
+  maxMeasuredValue: 100_000_000_000,
+  accuracyRanges: [
+    {
+      rangeMin: -1_000_000,
+      rangeMax: 100_000_000_000,
+      fixedMax: 1000,
+    },
+  ],
+};
+
 export const EnergyServer = StandaloneEnergyServer.set({
   // Match the activePower=0 default so SmartThings doesn't show "- kWh"
   // on an endpoint whose mapped entity only carries power data.
   cumulativeEnergyImported: { energy: 0 },
-  accuracy: {
-    measurementType:
-      ElectricalPowerMeasurement.MeasurementType.ElectricalEnergy,
-    measured: true,
-    minMeasuredValue: -1_000_000,
-    maxMeasuredValue: 100_000_000_000,
-    accuracyRanges: [
-      {
-        rangeMin: -1_000_000,
-        rangeMax: 100_000_000_000,
-        fixedMax: 1000,
-      },
-    ],
-  },
+  accuracy: energyAccuracy,
 });
 
 // SolarPower (0x0017) for generation. Kept for the solar_power / electrical_sensor
@@ -262,6 +290,70 @@ export const ElectricalSensorType = SolarPowerDevice.with(
   EnergyServer.with("CumulativeEnergy", "ImportedEnergy", "ExportedEnergy").set(
     { cumulativeEnergyExported: null },
   ),
+  WiredPowerSourceServer,
+  GridTagDescriptorServer,
+);
+
+// The explicit SolarPower mapping is generation-only. Keep the legacy
+// electrical_sensor override above unchanged for existing installations.
+const SolarEnergyFeaturedBase = EnergyBase.with(
+  "CumulativeEnergy",
+  "ImportedEnergy",
+  "ExportedEnergy",
+);
+
+// biome-ignore lint/correctness/noUnusedVariables: Used via namespace
+class SolarGenerationEnergyServer extends SolarEnergyFeaturedBase {
+  declare state: SolarGenerationEnergyServer.State;
+
+  override async initialize() {
+    await super.initialize();
+    const homeAssistant = await this.agent.load(HomeAssistantEntityBehavior);
+    this.update(homeAssistant.entity);
+    this.reactTo(homeAssistant.onChange, this.update, {
+      offline: true,
+      lock: true,
+    });
+  }
+
+  private update(entity: HomeAssistantEntityInformation) {
+    const energyMwh = readEnergyMwh(
+      entity,
+      this.agent.get(HomeAssistantEntityBehavior).state.mapping,
+      () => this.agent.env.get(EntityStateProvider),
+    );
+    // Counters of generated energy are non-negative magnitudes.
+    // A missing or invalid reading must not reset the last lifetime total.
+    if (energyMwh == null || energyMwh < 0) return;
+
+    const energyExported = { energy: energyMwh };
+    const changed = applyPatchState(this.state, {
+      cumulativeEnergyExported: energyExported,
+    });
+    if ("cumulativeEnergyExported" in changed) {
+      this.events.cumulativeEnergyMeasured?.emit(
+        { energyImported: undefined, energyExported },
+        this.context,
+      );
+    }
+  }
+}
+
+namespace SolarGenerationEnergyServer {
+  export class State extends SolarEnergyFeaturedBase.State {}
+}
+
+export const SolarPowerType = SolarPowerDevice.with(
+  BasicInformationServer,
+  IdentifyServer,
+  HomeAssistantEntityBehavior,
+  HaPowerTopologyServer,
+  PowerServer.set({ voltage: null, activeCurrent: null }),
+  SolarGenerationEnergyServer.set({
+    cumulativeEnergyImported: null,
+    cumulativeEnergyExported: null,
+    accuracy: energyAccuracy,
+  }),
   WiredPowerSourceServer,
   GridTagDescriptorServer,
 );

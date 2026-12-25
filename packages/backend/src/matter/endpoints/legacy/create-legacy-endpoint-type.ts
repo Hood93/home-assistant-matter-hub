@@ -67,7 +67,10 @@ import { batteryStorageEssType } from "./sensor/devices/battery-storage-ess.js";
 import { CarbonMonoxideSensorType } from "./sensor/devices/carbon-monoxide-sensor.js";
 import { Co2SensorType } from "./sensor/devices/co2-sensor.js";
 import { ElectricalMeterType } from "./sensor/devices/electrical-meter.js";
-import { ElectricalSensorType } from "./sensor/devices/electrical-sensor.js";
+import {
+  ElectricalSensorType,
+  SolarPowerType,
+} from "./sensor/devices/electrical-sensor.js";
 import { ElectricalUtilityMeterType } from "./sensor/devices/electrical-utility-meter.js";
 import { energyEvseType } from "./sensor/devices/energy-evse.js";
 import { FlowSensorType } from "./sensor/devices/flow-sensor.js";
@@ -420,7 +423,7 @@ const matterDeviceTypeFactories: Partial<
   // Legacy SolarPower alias, kept for existing mappings.
   electrical_sensor: (ha) =>
     ElectricalSensorType.set({ homeAssistantEntity: ha }),
-  solar_power: (ha) => ElectricalSensorType.set({ homeAssistantEntity: ha }),
+  solar_power: (ha) => SolarPowerType.set({ homeAssistantEntity: ha }),
   // Matter 1.4 utility meter (0x0511), opt-in so existing pairings keep 0x0514.
   electrical_utility_meter: (ha) =>
     ElectricalUtilityMeterType.set({ homeAssistantEntity: ha }),
