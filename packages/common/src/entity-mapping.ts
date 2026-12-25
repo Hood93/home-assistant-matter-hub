@@ -271,6 +271,10 @@ export interface EntityMappingConfig {
    * Example: "sensor.home_battery_energy"
    */
   readonly batteryEnergyEntity?: string;
+  readonly batteryChargePowerEntity?: string;
+  readonly batteryDischargePowerEntity?: string;
+  readonly batteryChargeEnergyEntity?: string;
+  readonly batteryDischargeEnergyEntity?: string;
   /**
    * Optional: Entity ID of a switch that starts and stops charging for an EVSE.
    * EnableCharging turns it on, Disable turns it off.
@@ -571,6 +575,10 @@ export interface EntityMappingRequest {
   readonly currentEntity?: string;
   readonly batteryPowerEntity?: string;
   readonly batteryEnergyEntity?: string;
+  readonly batteryChargePowerEntity?: string;
+  readonly batteryDischargePowerEntity?: string;
+  readonly batteryChargeEnergyEntity?: string;
+  readonly batteryDischargeEnergyEntity?: string;
   readonly chargingSwitchEntity?: string;
   readonly currentLimitEntity?: string;
   readonly suctionLevelEntity?: string;

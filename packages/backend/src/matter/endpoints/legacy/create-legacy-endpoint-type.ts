@@ -403,7 +403,14 @@ const matterDeviceTypeFactories: Partial<
     AirQualitySensorType.set({ homeAssistantEntity: ha }),
   battery_storage: (ha) => {
     // A mapped power/energy sensor upgrades the battery to a full ESS endpoint.
-    if (ha.mapping?.batteryPowerEntity || ha.mapping?.batteryEnergyEntity) {
+    if (
+      ha.mapping?.batteryPowerEntity ||
+      ha.mapping?.batteryEnergyEntity ||
+      ha.mapping?.batteryChargePowerEntity ||
+      ha.mapping?.batteryDischargePowerEntity ||
+      ha.mapping?.batteryChargeEnergyEntity ||
+      ha.mapping?.batteryDischargeEnergyEntity
+    ) {
       return batteryStorageEssType(ha.mapping).set({ homeAssistantEntity: ha });
     }
     return BatterySensorType.set({ homeAssistantEntity: ha });

@@ -80,6 +80,30 @@ it("persists separate grid export mappings through normalization and reload", as
   await storage.dispose();
 });
 
+it("persists battery direction mappings through reload", async () => {
+  const storage = new EntityMappingStorage(appStorage);
+  await storage.construction;
+  await storage.setMapping({
+    bridgeId: "b",
+    entityId: "sensor.home_battery",
+    matterDeviceType: "battery_storage",
+    batteryChargePowerEntity: " sensor.charge_power ",
+    batteryDischargePowerEntity: " sensor.discharge_power ",
+    batteryChargeEnergyEntity: " sensor.charge_energy ",
+    batteryDischargeEnergyEntity: " sensor.discharge_energy ",
+  });
+  await storage.flush();
+  const reloaded = new EntityMappingStorage(appStorage);
+  await reloaded.construction;
+  const mapping = reloaded.getMapping("b", "sensor.home_battery");
+  expect(mapping?.batteryChargePowerEntity).toBe("sensor.charge_power");
+  expect(mapping?.batteryDischargePowerEntity).toBe("sensor.discharge_power");
+  expect(mapping?.batteryChargeEnergyEntity).toBe("sensor.charge_energy");
+  expect(mapping?.batteryDischargeEnergyEntity).toBe("sensor.discharge_energy");
+  await reloaded.dispose();
+  await storage.dispose();
+});
+
 describe("EntityMappingStorage orphan tombstone", () => {
   it("persists a readiness-only mapping through normalization and reload", async () => {
     const storage = new EntityMappingStorage(appStorage);

@@ -135,6 +135,21 @@ A battery `sensor` (`device_class: battery`) is exposed as a Matter Battery Stor
 }
 ```
 
+For separate battery sensors, use the four explicit direction fields instead of the legacy signed power and throughput fields:
+
+```json
+{
+  "entityId": "sensor.lux_battery",
+  "matterDeviceType": "battery_storage",
+  "batteryChargePowerEntity": "sensor.lux_battery_charge_live",
+  "batteryDischargePowerEntity": "sensor.lux_battery_discharge_live",
+  "batteryChargeEnergyEntity": "sensor.lux_battery_charge_total",
+  "batteryDischargeEnergyEntity": "sensor.lux_battery_discharge_total"
+}
+```
+
+Map both non-negative power magnitudes; Matter receives charge minus discharge. Missing or invalid power is unavailable, not zero. Lifetime charge and discharge are imported and exported energy, respectively. Explicit directional mappings take precedence over the legacy fields. Controllers may expose only net power or may not support Battery Storage.
+
 ---
 
 ## Bidirectional Electrical Meter

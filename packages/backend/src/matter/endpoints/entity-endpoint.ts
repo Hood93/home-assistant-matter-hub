@@ -119,6 +119,14 @@ export function getMappedEntityIds(mapping?: EntityMappingConfig): string[] {
   if (mapping.currentEntity) ids.push(mapping.currentEntity);
   if (mapping.batteryPowerEntity) ids.push(mapping.batteryPowerEntity);
   if (mapping.batteryEnergyEntity) ids.push(mapping.batteryEnergyEntity);
+  if (mapping.batteryChargePowerEntity)
+    ids.push(mapping.batteryChargePowerEntity);
+  if (mapping.batteryDischargePowerEntity)
+    ids.push(mapping.batteryDischargePowerEntity);
+  if (mapping.batteryChargeEnergyEntity)
+    ids.push(mapping.batteryChargeEnergyEntity);
+  if (mapping.batteryDischargeEnergyEntity)
+    ids.push(mapping.batteryDischargeEnergyEntity);
   if (mapping.chargingSwitchEntity) ids.push(mapping.chargingSwitchEntity);
   if (mapping.currentLimitEntity) ids.push(mapping.currentLimitEntity);
   if (mapping.currentRoomEntity) ids.push(mapping.currentRoomEntity);

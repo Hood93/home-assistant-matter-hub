@@ -250,6 +250,14 @@ export class EntityMappingStorage extends Service {
       currentEntity: request.currentEntity?.trim() || undefined,
       batteryPowerEntity: request.batteryPowerEntity?.trim() || undefined,
       batteryEnergyEntity: request.batteryEnergyEntity?.trim() || undefined,
+      batteryChargePowerEntity:
+        request.batteryChargePowerEntity?.trim() || undefined,
+      batteryDischargePowerEntity:
+        request.batteryDischargePowerEntity?.trim() || undefined,
+      batteryChargeEnergyEntity:
+        request.batteryChargeEnergyEntity?.trim() || undefined,
+      batteryDischargeEnergyEntity:
+        request.batteryDischargeEnergyEntity?.trim() || undefined,
       chargingSwitchEntity: request.chargingSwitchEntity?.trim() || undefined,
       currentLimitEntity: request.currentLimitEntity?.trim() || undefined,
       pressureEntity: request.pressureEntity?.trim() || undefined,
@@ -327,6 +335,10 @@ export class EntityMappingStorage extends Service {
       !config.currentEntity &&
       !config.batteryPowerEntity &&
       !config.batteryEnergyEntity &&
+      !config.batteryChargePowerEntity &&
+      !config.batteryDischargePowerEntity &&
+      !config.batteryChargeEnergyEntity &&
+      !config.batteryDischargeEnergyEntity &&
       !config.chargingSwitchEntity &&
       !config.currentLimitEntity &&
       !config.pressureEntity &&

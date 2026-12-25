@@ -46,6 +46,7 @@ let env: Environment;
 let counter = 0;
 let server: ServerNode | undefined;
 let powerUnavailable = false;
+let directionalReadings: Record<string, number | null>;
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "hamh-ess-"));
@@ -82,6 +83,12 @@ beforeEach(() => {
   // activePower, kWh for cumulativeEnergyImported. Battery percent comes from the
   // sensor's own state, not the provider.
   powerUnavailable = false;
+  directionalReadings = {
+    "sensor.charge_power": 0,
+    "sensor.discharge_power": 750,
+    "sensor.charge_energy": 12,
+    "sensor.discharge_energy": 10,
+  };
   env.set(EntityStateProvider, {
     getState: (id: string) =>
       powerUnavailable && id === BATTERY_POWER
@@ -90,7 +97,7 @@ beforeEach(() => {
     getNumericState: (id: string) => {
       if (id === BATTERY_POWER) return powerUnavailable ? null : POWER_WATTS;
       if (id === BATTERY_ENERGY) return ENERGY_KWH;
-      return null;
+      return directionalReadings[id] ?? null;
     },
     getBatteryPercent: () => null,
     // biome-ignore lint/suspicious/noExplicitAny: test stub
@@ -224,6 +231,81 @@ describe("battery storage ESS bring-up (#386)", () => {
     // biome-ignore lint/suspicious/noExplicitAny: read cluster state
     const state = endpoint.state as any;
     expect(state.powerSource.batPercentRemaining).toBe(EXPECTED_BAT_PERCENT);
+  });
+
+  it("maps separate charge and discharge power and energy", async () => {
+    const endpoint = await mount({
+      entityId: BATTERY,
+      batteryChargePowerEntity: "sensor.charge_power",
+      batteryDischargePowerEntity: "sensor.discharge_power",
+      batteryChargeEnergyEntity: "sensor.charge_energy",
+      batteryDischargeEnergyEntity: "sensor.discharge_energy",
+    });
+    expect(deviceTypes(endpoint)).toContain(BATTERY_DEVICE_TYPE);
+    // biome-ignore lint/suspicious/noExplicitAny: read cluster state
+    const state = endpoint.state as any;
+    expect(state.electricalPowerMeasurement.activePower).toBe(-750_000);
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyImported.energy,
+    ).toBe(12_000_000);
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyExported.energy,
+    ).toBe(10_000_000);
+
+    directionalReadings["sensor.charge_power"] = 500;
+    directionalReadings["sensor.discharge_power"] = 0;
+    directionalReadings["sensor.charge_energy"] = 13;
+    await updateEntityState(endpoint, batteryEntity("81").state);
+    await delay(50);
+    expect(state.electricalPowerMeasurement.activePower).toBe(500_000);
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyImported.energy,
+    ).toBe(13_000_000);
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyExported.energy,
+    ).toBe(10_000_000);
+
+    directionalReadings["sensor.charge_power"] = 0;
+    await updateEntityState(endpoint, batteryEntity("82").state);
+    await delay(50);
+    expect(state.electricalPowerMeasurement.activePower).toBe(0);
+
+    directionalReadings["sensor.discharge_power"] = null;
+    directionalReadings["sensor.charge_energy"] = null;
+    directionalReadings["sensor.discharge_energy"] = 11;
+    await updateEntityState(endpoint, batteryEntity("83").state);
+    await delay(50);
+    expect(state.electricalPowerMeasurement.activePower).toBeNull();
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyImported.energy,
+    ).toBe(13_000_000);
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyExported.energy,
+    ).toBe(11_000_000);
+
+    directionalReadings["sensor.discharge_power"] = -100;
+    directionalReadings["sensor.discharge_energy"] = -1;
+    await updateEntityState(endpoint, batteryEntity("84").state);
+    await delay(50);
+    expect(state.electricalPowerMeasurement.activePower).toBeNull();
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyExported.energy,
+    ).toBe(11_000_000);
+  });
+
+  it("does not assume zero for an unmapped direction", async () => {
+    const endpoint = await mount({
+      entityId: BATTERY,
+      batteryDischargePowerEntity: "sensor.discharge_power",
+      batteryChargeEnergyEntity: "sensor.charge_energy",
+    });
+    // biome-ignore lint/suspicious/noExplicitAny: read cluster state
+    const state = endpoint.state as any;
+    expect(state.electricalPowerMeasurement.activePower).toBeNull();
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyImported.energy,
+    ).toBe(12_000_000);
+    expect(state.electricalEnergyMeasurement.cumulativeEnergyExported).toBeNull();
   });
 
   it("keeps a plain battery as BatterySensorType without electrical clusters", async () => {

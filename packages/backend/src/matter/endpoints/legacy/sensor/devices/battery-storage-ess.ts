@@ -36,9 +36,25 @@ class EssPowerServer extends PowerFeaturedBase {
   private update() {
     const mapping = this.agent.get(HomeAssistantEntityBehavior).state.mapping;
     const powerEntity = mapping?.batteryPowerEntity;
-    if (!powerEntity) return;
-
     const stateProvider = this.agent.env.get(EntityStateProvider);
+    const chargeEntity = mapping?.batteryChargePowerEntity;
+    const dischargeEntity = mapping?.batteryDischargePowerEntity;
+    if (chargeEntity || dischargeEntity) {
+      const charge = chargeEntity
+        ? mappedMilli(stateProvider, chargeEntity, "power")
+        : null;
+      const discharge = dischargeEntity
+        ? mappedMilli(stateProvider, dischargeEntity, "power")
+        : null;
+      applyPatchState(this.state, {
+        activePower:
+          charge != null && discharge != null && charge >= 0 && discharge >= 0
+            ? charge - discharge
+            : null,
+      });
+      return;
+    }
+    if (!powerEntity) return;
     const mw = mappedMilli(stateProvider, powerEntity, "power");
     if (mw == null) {
       // unavailable or unknown clears the reading instead of freezing the last one
@@ -127,22 +143,86 @@ namespace EssEnergyServer {
   export class State extends EnergyFeaturedBase.State {}
 }
 
+const energyAccuracy = {
+  measurementType: ElectricalPowerMeasurement.MeasurementType.ElectricalEnergy,
+  measured: true,
+  minMeasuredValue: -1_000_000,
+  maxMeasuredValue: 100_000_000_000,
+  accuracyRanges: [
+    {
+      rangeMin: -1_000_000,
+      rangeMax: 100_000_000_000,
+      fixedMax: 1000,
+    },
+  ],
+};
+
 const EssEnergy = EssEnergyServer.set({
   cumulativeEnergyImported: { energy: 0 },
-  accuracy: {
-    measurementType:
-      ElectricalPowerMeasurement.MeasurementType.ElectricalEnergy,
-    measured: true,
-    minMeasuredValue: -1_000_000,
-    maxMeasuredValue: 100_000_000_000,
-    accuracyRanges: [
-      {
-        rangeMin: -1_000_000,
-        rangeMax: 100_000_000_000,
-        fixedMax: 1000,
-      },
-    ],
-  },
+  accuracy: energyAccuracy,
+});
+
+const DirectionalEnergyBase = EnergyBase.with(
+  "CumulativeEnergy",
+  "ImportedEnergy",
+  "ExportedEnergy",
+);
+
+// biome-ignore lint/correctness/noUnusedVariables: Used via namespace
+class DirectionalEssEnergyServer extends DirectionalEnergyBase {
+  declare state: DirectionalEssEnergyServer.State;
+
+  override async initialize() {
+    await super.initialize();
+    const homeAssistant = await this.agent.load(HomeAssistantEntityBehavior);
+    this.update();
+    this.reactTo(homeAssistant.onChange, this.update, {
+      offline: true,
+      lock: true,
+    });
+  }
+
+  private update() {
+    const mapping = this.agent.get(HomeAssistantEntityBehavior).state.mapping;
+    const provider = this.agent.env.get(EntityStateProvider);
+    const imported = mapping?.batteryChargeEnergyEntity
+      ? mappedMilli(provider, mapping.batteryChargeEnergyEntity, "energy")
+      : null;
+    const exported = mapping?.batteryDischargeEnergyEntity
+      ? mappedMilli(provider, mapping.batteryDischargeEnergyEntity, "energy")
+      : null;
+    const energyImported =
+      imported != null && imported >= 0 ? { energy: imported } : undefined;
+    const energyExported =
+      exported != null && exported >= 0 ? { energy: exported } : undefined;
+
+    const patch: {
+      cumulativeEnergyImported?: { energy: number };
+      cumulativeEnergyExported?: { energy: number };
+    } = {};
+    if (energyImported) patch.cumulativeEnergyImported = energyImported;
+    if (energyExported) patch.cumulativeEnergyExported = energyExported;
+    const changed = applyPatchState(this.state, patch);
+    if (
+      "cumulativeEnergyImported" in changed ||
+      "cumulativeEnergyExported" in changed
+    ) {
+      this.events.cumulativeEnergyMeasured?.emit(
+        { energyImported, energyExported },
+        this.context,
+      );
+    }
+  }
+}
+
+namespace DirectionalEssEnergyServer {
+  export class State extends DirectionalEnergyBase.State {}
+}
+
+const DirectionalEssEnergy = DirectionalEssEnergyServer.set({
+  cumulativeEnergyImported: null,
+  cumulativeEnergyExported: null,
+  accuracy: energyAccuracy,
 });
 
 const BatteryStorageEssBase = BatteryStorageDevice.with(
@@ -164,7 +244,20 @@ const BatteryStorageEssBase = BatteryStorageDevice.with(
 export function batteryStorageEssType(mapping?: EntityMappingConfig) {
   // biome-ignore lint/suspicious/noExplicitAny: .with() narrows the union type
   let device: any = BatteryStorageEssBase;
-  if (mapping?.batteryPowerEntity) device = device.with(EssPower);
-  if (mapping?.batteryEnergyEntity) device = device.with(EssEnergy);
+  if (
+    mapping?.batteryPowerEntity ||
+    mapping?.batteryChargePowerEntity ||
+    mapping?.batteryDischargePowerEntity
+  ) {
+    device = device.with(EssPower);
+  }
+  if (
+    mapping?.batteryChargeEnergyEntity ||
+    mapping?.batteryDischargeEnergyEntity
+  ) {
+    device = device.with(DirectionalEssEnergy);
+  } else if (mapping?.batteryEnergyEntity) {
+    device = device.with(EssEnergy);
+  }
   return device as typeof BatteryStorageEssBase;
 }

@@ -173,6 +173,13 @@ export function EntityMappingDialog({
   const [currentEntity, setCurrentEntity] = useState("");
   const [batteryPowerEntity, setBatteryPowerEntity] = useState("");
   const [batteryEnergyEntity, setBatteryEnergyEntity] = useState("");
+  const [batteryChargePowerEntity, setBatteryChargePowerEntity] = useState("");
+  const [batteryDischargePowerEntity, setBatteryDischargePowerEntity] =
+    useState("");
+  const [batteryChargeEnergyEntity, setBatteryChargeEnergyEntity] =
+    useState("");
+  const [batteryDischargeEnergyEntity, setBatteryDischargeEnergyEntity] =
+    useState("");
   const [chargingSwitchEntity, setChargingSwitchEntity] = useState("");
   const [currentLimitEntity, setCurrentLimitEntity] = useState("");
   const [suctionLevelEntity, setSuctionLevelEntity] = useState("");
@@ -298,6 +305,18 @@ export function EntityMappingDialog({
       setCurrentEntity(currentMapping?.currentEntity || "");
       setBatteryPowerEntity(currentMapping?.batteryPowerEntity || "");
       setBatteryEnergyEntity(currentMapping?.batteryEnergyEntity || "");
+      setBatteryChargePowerEntity(
+        currentMapping?.batteryChargePowerEntity || "",
+      );
+      setBatteryDischargePowerEntity(
+        currentMapping?.batteryDischargePowerEntity || "",
+      );
+      setBatteryChargeEnergyEntity(
+        currentMapping?.batteryChargeEnergyEntity || "",
+      );
+      setBatteryDischargeEnergyEntity(
+        currentMapping?.batteryDischargeEnergyEntity || "",
+      );
       setChargingSwitchEntity(currentMapping?.chargingSwitchEntity || "");
       setCurrentLimitEntity(currentMapping?.currentLimitEntity || "");
       setSuctionLevelEntity(currentMapping?.suctionLevelEntity || "");
@@ -488,6 +507,13 @@ export function EntityMappingDialog({
         currentEntity: currentEntity.trim() || undefined,
         batteryPowerEntity: batteryPowerEntity.trim() || undefined,
         batteryEnergyEntity: batteryEnergyEntity.trim() || undefined,
+        batteryChargePowerEntity: batteryChargePowerEntity.trim() || undefined,
+        batteryDischargePowerEntity:
+          batteryDischargePowerEntity.trim() || undefined,
+        batteryChargeEnergyEntity:
+          batteryChargeEnergyEntity.trim() || undefined,
+        batteryDischargeEnergyEntity:
+          batteryDischargeEnergyEntity.trim() || undefined,
         chargingSwitchEntity: chargingSwitchEntity.trim() || undefined,
         currentLimitEntity: currentLimitEntity.trim() || undefined,
         suctionLevelEntity: suctionLevelEntity.trim() || undefined,
@@ -572,6 +598,10 @@ export function EntityMappingDialog({
     currentEntity,
     batteryPowerEntity,
     batteryEnergyEntity,
+    batteryChargePowerEntity,
+    batteryDischargePowerEntity,
+    batteryChargeEnergyEntity,
+    batteryDischargeEnergyEntity,
     chargingSwitchEntity,
     currentLimitEntity,
     suctionLevelEntity,
@@ -1475,6 +1505,38 @@ export function EntityMappingDialog({
               label={t("mapping.dialog.batteryEnergySensor")}
               placeholder="sensor.home_battery_energy"
               helperText={t("mapping.dialog.batteryEnergySensorHelp")}
+              domain="sensor"
+            />
+            <EntityAutocomplete
+              value={batteryChargePowerEntity}
+              onChange={setBatteryChargePowerEntity}
+              label={t("mapping.dialog.batteryChargePowerEntity")}
+              placeholder="sensor.battery_charge_power"
+              helperText={t("mapping.dialog.batteryChargePowerEntityHelp")}
+              domain="sensor"
+            />
+            <EntityAutocomplete
+              value={batteryDischargePowerEntity}
+              onChange={setBatteryDischargePowerEntity}
+              label={t("mapping.dialog.batteryDischargePowerEntity")}
+              placeholder="sensor.battery_discharge_power"
+              helperText={t("mapping.dialog.batteryDischargePowerEntityHelp")}
+              domain="sensor"
+            />
+            <EntityAutocomplete
+              value={batteryChargeEnergyEntity}
+              onChange={setBatteryChargeEnergyEntity}
+              label={t("mapping.dialog.batteryChargeEnergyEntity")}
+              placeholder="sensor.battery_charge_energy"
+              helperText={t("mapping.dialog.batteryChargeEnergyEntityHelp")}
+              domain="sensor"
+            />
+            <EntityAutocomplete
+              value={batteryDischargeEnergyEntity}
+              onChange={setBatteryDischargeEnergyEntity}
+              label={t("mapping.dialog.batteryDischargeEnergyEntity")}
+              placeholder="sensor.battery_discharge_energy"
+              helperText={t("mapping.dialog.batteryDischargeEnergyEntityHelp")}
               domain="sensor"
             />
           </>

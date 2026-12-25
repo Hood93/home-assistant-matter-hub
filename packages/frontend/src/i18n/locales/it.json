@@ -247,7 +247,15 @@
       "exportedPowerSensor": "Potenza immessa in rete",
       "exportedPowerHelp": "Sensore positivo di immissione (W). La potenza netta è il prelievo meno l'immissione. Usare un sensore positivo di prelievo separato.",
       "exportedEnergySensor": "Energia immessa in rete",
-      "exportedEnergyHelp": "Contatore cumulativo separato dell'energia immessa (kWh). Non utilizzare un contatore netto o giornaliero."
+      "exportedEnergyHelp": "Contatore cumulativo separato dell'energia immessa (kWh). Non utilizzare un contatore netto o giornaliero.",
+      "batteryChargePowerEntity": "Potenza di carica batteria",
+      "batteryChargePowerEntityHelp": "Sensore positivo in W. Configurare entrambi i sensori di potenza; hanno precedenza sul sensore con segno.",
+      "batteryDischargePowerEntity": "Potenza di scarica batteria",
+      "batteryDischargePowerEntityHelp": "Sensore positivo in W. Configurare entrambi i sensori di potenza; hanno precedenza sul sensore con segno.",
+      "batteryChargeEnergyEntity": "Energia totale di carica",
+      "batteryChargeEnergyEntityHelp": "Contatore cumulativo positivo in kWh. Ha precedenza sul contatore generico.",
+      "batteryDischargeEnergyEntity": "Energia totale di scarica",
+      "batteryDischargeEnergyEntityHelp": "Contatore cumulativo positivo in kWh. Ha precedenza sul contatore generico."
     }
   },
   "languageSwitcher": {

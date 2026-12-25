@@ -13,6 +13,26 @@ describe("getMappedEntityIds (#368)", () => {
   });
 });
 
+describe("directional battery companions", () => {
+  it("subscribes to all four mapped sensors", () => {
+    const ids = getMappedEntityIds({
+      entityId: "sensor.home_battery",
+      batteryChargePowerEntity: "sensor.charge_power",
+      batteryDischargePowerEntity: "sensor.discharge_power",
+      batteryChargeEnergyEntity: "sensor.charge_energy",
+      batteryDischargeEnergyEntity: "sensor.discharge_energy",
+    });
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "sensor.charge_power",
+        "sensor.discharge_power",
+        "sensor.charge_energy",
+        "sensor.discharge_energy",
+      ]),
+    );
+  });
+});
+
 describe("createEndpointId (#366)", () => {
   it("keeps distinct ids for two same-label switches without a custom name", () => {
     // The reporter had two switches sharing a friendly_name. With no custom

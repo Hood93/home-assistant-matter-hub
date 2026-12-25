@@ -25,8 +25,8 @@ jobs:
       - run: pnpm run lint
       - name: Build common package for tests
         run: pnpm run build:minimum
-      - name: Verify electrical and solar endpoints first
-        run: pnpm --filter @home-assistant-matter-hub/backend run test src/matter/endpoints/legacy/sensor/devices/electrical-meter-bringup.test.ts --maxWorkers=1
+      - name: Verify electrical, solar and battery endpoints first
+        run: pnpm --filter @home-assistant-matter-hub/backend run test src/matter/endpoints/legacy/sensor/devices/electrical-meter-bringup.test.ts src/matter/endpoints/legacy/sensor/devices/battery-storage-ess-bringup.test.ts --maxWorkers=1
       - name: Run full regression suite with bounded concurrency
         run: pnpm -r --workspace-concurrency=1 run test --maxWorkers=2
       - run: pnpm run build
