@@ -15,7 +15,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
@@ -23,5 +23,10 @@ jobs:
       - uses: ./.github/actions/setup-node
       - run: pnpm install --frozen-lockfile
       - run: pnpm run lint
-      - run: pnpm run test
+      - name: Build common package for tests
+        run: pnpm run build:minimum
+      - name: Verify electrical and solar endpoints first
+        run: pnpm --filter @home-assistant-matter-hub/backend run test src/matter/endpoints/legacy/sensor/devices/electrical-meter-bringup.test.ts --maxWorkers=1
+      - name: Run full regression suite with bounded concurrency
+        run: pnpm -r --workspace-concurrency=1 run test --maxWorkers=2
       - run: pnpm run build
