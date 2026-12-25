@@ -305,7 +305,9 @@ describe("battery storage ESS bring-up (#386)", () => {
     expect(
       state.electricalEnergyMeasurement.cumulativeEnergyImported.energy,
     ).toBe(12_000_000);
-    expect(state.electricalEnergyMeasurement.cumulativeEnergyExported).toBeNull();
+    expect(
+      state.electricalEnergyMeasurement.cumulativeEnergyExported,
+    ).toBeNull();
   });
 
   it("keeps a plain battery as BatterySensorType without electrical clusters", async () => {
