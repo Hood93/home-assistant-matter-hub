@@ -165,6 +165,8 @@ export function EntityMappingDialog({
   const [lockPinMaxLength, setLockPinMaxLength] = useState("");
   const [powerEntity, setPowerEntity] = useState("");
   const [energyEntity, setEnergyEntity] = useState("");
+  const [exportedPowerEntity, setExportedPowerEntity] = useState("");
+  const [exportedEnergyEntity, setExportedEnergyEntity] = useState("");
   const [meterSerialNumber, setMeterSerialNumber] = useState("");
   const [pointOfDelivery, setPointOfDelivery] = useState("");
   const [voltageEntity, setVoltageEntity] = useState("");
@@ -288,6 +290,8 @@ export function EntityMappingDialog({
       );
       setPowerEntity(currentMapping?.powerEntity || "");
       setEnergyEntity(currentMapping?.energyEntity || "");
+      setExportedPowerEntity(currentMapping?.exportedPowerEntity || "");
+      setExportedEnergyEntity(currentMapping?.exportedEnergyEntity || "");
       setMeterSerialNumber(currentMapping?.meterSerialNumber || "");
       setPointOfDelivery(currentMapping?.pointOfDelivery || "");
       setVoltageEntity(currentMapping?.voltageEntity || "");
@@ -462,6 +466,14 @@ export function EntityMappingDialog({
         lockPinMaxLength: parsePinLength(lockPinMaxLength),
         powerEntity: powerEntity.trim() || undefined,
         energyEntity: energyEntity.trim() || undefined,
+        exportedPowerEntity:
+          matterDeviceType === "electrical_meter"
+            ? exportedPowerEntity.trim() || undefined
+            : undefined,
+        exportedEnergyEntity:
+          matterDeviceType === "electrical_meter"
+            ? exportedEnergyEntity.trim() || undefined
+            : undefined,
         // Only meaningful on the utility meter type; sending them for other
         // types would keep stale values alive in storage and exports.
         meterSerialNumber:
@@ -552,6 +564,8 @@ export function EntityMappingDialog({
     lockPinMaxLength,
     powerEntity,
     energyEntity,
+    exportedPowerEntity,
+    exportedEnergyEntity,
     meterSerialNumber,
     pointOfDelivery,
     voltageEntity,
@@ -1346,6 +1360,26 @@ export function EntityMappingDialog({
               helperText={t("mapping.dialog.meterEnergyHelp")}
               domain="sensor"
             />
+            {matterDeviceType === "electrical_meter" && (
+              <>
+                <EntityAutocomplete
+                  value={exportedPowerEntity}
+                  onChange={setExportedPowerEntity}
+                  label={t("mapping.dialog.exportedPowerSensor")}
+                  placeholder="sensor.grid_export_power"
+                  helperText={t("mapping.dialog.exportedPowerHelp")}
+                  domain="sensor"
+                />
+                <EntityAutocomplete
+                  value={exportedEnergyEntity}
+                  onChange={setExportedEnergyEntity}
+                  label={t("mapping.dialog.exportedEnergySensor")}
+                  placeholder="sensor.grid_export_energy"
+                  helperText={t("mapping.dialog.exportedEnergyHelp")}
+                  domain="sensor"
+                />
+              </>
+            )}
             <EntityAutocomplete
               value={voltageEntity}
               onChange={setVoltageEntity}

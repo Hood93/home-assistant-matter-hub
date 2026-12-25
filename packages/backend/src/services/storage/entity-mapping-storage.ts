@@ -242,6 +242,8 @@ export class EntityMappingStorage extends Service {
       lockPinMaxLength: pinLengths.max,
       powerEntity: request.powerEntity?.trim() || undefined,
       energyEntity: request.energyEntity?.trim() || undefined,
+      exportedPowerEntity: request.exportedPowerEntity?.trim() || undefined,
+      exportedEnergyEntity: request.exportedEnergyEntity?.trim() || undefined,
       meterSerialNumber: request.meterSerialNumber?.trim() || undefined,
       pointOfDelivery: request.pointOfDelivery?.trim() || undefined,
       voltageEntity: request.voltageEntity?.trim() || undefined,
@@ -317,6 +319,8 @@ export class EntityMappingStorage extends Service {
       config.lockPinMaxLength === undefined &&
       !config.powerEntity &&
       !config.energyEntity &&
+      !config.exportedPowerEntity &&
+      !config.exportedEnergyEntity &&
       !config.meterSerialNumber &&
       !config.pointOfDelivery &&
       !config.voltageEntity &&

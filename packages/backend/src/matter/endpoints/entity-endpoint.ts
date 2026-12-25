@@ -113,6 +113,8 @@ export function getMappedEntityIds(mapping?: EntityMappingConfig): string[] {
   if (mapping.filterLifeEntity) ids.push(mapping.filterLifeEntity);
   if (mapping.powerEntity) ids.push(mapping.powerEntity);
   if (mapping.energyEntity) ids.push(mapping.energyEntity);
+  if (mapping.exportedPowerEntity) ids.push(mapping.exportedPowerEntity);
+  if (mapping.exportedEnergyEntity) ids.push(mapping.exportedEnergyEntity);
   if (mapping.voltageEntity) ids.push(mapping.voltageEntity);
   if (mapping.currentEntity) ids.push(mapping.currentEntity);
   if (mapping.batteryPowerEntity) ids.push(mapping.batteryPowerEntity);

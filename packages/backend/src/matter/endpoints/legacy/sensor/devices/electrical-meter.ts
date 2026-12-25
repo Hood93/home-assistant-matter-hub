@@ -3,7 +3,11 @@ import { BasicInformationServer } from "../../../../behaviors/basic-information-
 import { HomeAssistantEntityBehavior } from "../../../../behaviors/home-assistant-entity-behavior.js";
 import { IdentifyServer } from "../../../../behaviors/identify-server.js";
 import { HaPowerTopologyServer } from "../../../../behaviors/power-topology-server.js";
-import { EnergyServer, PowerServer } from "./electrical-sensor.js";
+import {
+  EnergyServer,
+  GridEnergyServer,
+  PowerServer,
+} from "./electrical-sensor.js";
 
 // ElectricalMeter (0x0514) is the default for consumption electrical sensors
 // (device_class power/energy/voltage/current). Google Home renders it.
@@ -17,5 +21,16 @@ export const ElectricalMeterType = ElectricalMeterDevice.with(
   HomeAssistantEntityBehavior,
   PowerServer,
   EnergyServer,
+  HaPowerTopologyServer,
+);
+
+// The descriptor stays ElectricalMeter; only the configured bidirectional
+// endpoint advertises the ExportedEnergy measurement feature.
+export const BidirectionalElectricalMeterType = ElectricalMeterDevice.with(
+  BasicInformationServer,
+  IdentifyServer,
+  HomeAssistantEntityBehavior,
+  PowerServer,
+  GridEnergyServer,
   HaPowerTopologyServer,
 );

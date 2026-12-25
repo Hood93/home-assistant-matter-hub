@@ -107,6 +107,28 @@ class StandalonePowerServer extends PowerFeaturedBase {
       }
     }
 
+    // Explicit grid pairs use non-negative import and export magnitudes.
+    // Unknown or invalid input cannot be treated as zero: that would invent
+    // a net flow in the opposite direction.
+    if (
+      mapping?.matterDeviceType === "electrical_meter" &&
+      mapping.exportedPowerEntity
+    ) {
+      const provider = this.agent.env.get(EntityStateProvider);
+      const imported = mapping.powerEntity
+        ? mappedMilli(provider, mapping.powerEntity, "power")
+        : patch.activePower;
+      const exported = mappedMilli(
+        provider,
+        mapping.exportedPowerEntity,
+        "power",
+      );
+      patch.activePower =
+        imported == null || exported == null || imported < 0 || exported < 0
+          ? null
+          : imported - exported;
+    }
+
     // Solar generation-only sensors may report positive magnitudes in HA.
     // Matter reports power flowing out of the endpoint as negative.
     if (
@@ -354,3 +376,62 @@ export const SolarPowerType = SolarPowerDevice.with(
   WiredPowerSourceServer,
   GridTagDescriptorServer,
 );
+
+// ElectricalMeter with explicitly mapped import/export lifetime counters.
+// Do not change the consumption-only cluster on existing meters.
+// biome-ignore lint/correctness/noUnusedVariables: Used via namespace
+class GridEnergyMeasurementServer extends SolarEnergyFeaturedBase {
+  declare state: GridEnergyMeasurementServer.State;
+
+  override async initialize() {
+    await super.initialize();
+    const homeAssistant = await this.agent.load(HomeAssistantEntityBehavior);
+    this.update(homeAssistant.entity);
+    this.reactTo(homeAssistant.onChange, this.update, {
+      offline: true,
+      lock: true,
+    });
+  }
+
+  private update(entity: HomeAssistantEntityInformation) {
+    const mapping = this.agent.get(HomeAssistantEntityBehavior).state.mapping;
+    const provider = this.agent.env.get(EntityStateProvider);
+    const imported = mapping?.energyEntity
+      ? mappedMilli(provider, mapping.energyEntity, "energy")
+      : readEnergyMwh(entity, mapping, () => provider);
+    const exported = mapping?.exportedEnergyEntity
+      ? mappedMilli(provider, mapping.exportedEnergyEntity, "energy")
+      : null;
+    const energyImported =
+      imported != null && imported >= 0 ? { energy: imported } : undefined;
+    const energyExported =
+      exported != null && exported >= 0 ? { energy: exported } : undefined;
+
+    const patch: {
+      cumulativeEnergyImported?: { energy: number };
+      cumulativeEnergyExported?: { energy: number };
+    } = {};
+    if (energyImported) patch.cumulativeEnergyImported = energyImported;
+    if (energyExported) patch.cumulativeEnergyExported = energyExported;
+    const changed = applyPatchState(this.state, patch);
+    if (
+      "cumulativeEnergyImported" in changed ||
+      "cumulativeEnergyExported" in changed
+    ) {
+      this.events.cumulativeEnergyMeasured?.emit(
+        { energyImported, energyExported },
+        this.context,
+      );
+    }
+  }
+}
+
+namespace GridEnergyMeasurementServer {
+  export class State extends SolarEnergyFeaturedBase.State {}
+}
+
+export const GridEnergyServer = GridEnergyMeasurementServer.set({
+  cumulativeEnergyImported: null,
+  cumulativeEnergyExported: null,
+  accuracy: energyAccuracy,
+});

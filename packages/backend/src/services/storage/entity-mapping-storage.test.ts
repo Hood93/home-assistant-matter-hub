@@ -60,6 +60,26 @@ it("puts the original mappings back on disk if saving the restored bridge fails"
   expect(reloaded.getMapping("b", "light.new")).toBeUndefined();
 });
 
+it("persists separate grid export mappings through normalization and reload", async () => {
+  const storage = new EntityMappingStorage(appStorage);
+  await storage.construction;
+  await storage.setMapping({
+    bridgeId: "b",
+    entityId: "sensor.grid_import_total",
+    matterDeviceType: "electrical_meter",
+    exportedPowerEntity: " sensor.grid_export_power ",
+    exportedEnergyEntity: " sensor.grid_export_total ",
+  });
+  await storage.flush();
+  const reloaded = new EntityMappingStorage(appStorage);
+  await reloaded.construction;
+  const mapping = reloaded.getMapping("b", "sensor.grid_import_total");
+  expect(mapping?.exportedPowerEntity).toBe("sensor.grid_export_power");
+  expect(mapping?.exportedEnergyEntity).toBe("sensor.grid_export_total");
+  await reloaded.dispose();
+  await storage.dispose();
+});
+
 describe("EntityMappingStorage orphan tombstone", () => {
   it("persists a readiness-only mapping through normalization and reload", async () => {
     const storage = new EntityMappingStorage(appStorage);

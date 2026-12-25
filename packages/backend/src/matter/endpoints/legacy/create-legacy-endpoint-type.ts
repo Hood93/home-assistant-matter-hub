@@ -66,7 +66,10 @@ import { BatterySensorType } from "./sensor/devices/battery-sensor.js";
 import { batteryStorageEssType } from "./sensor/devices/battery-storage-ess.js";
 import { CarbonMonoxideSensorType } from "./sensor/devices/carbon-monoxide-sensor.js";
 import { Co2SensorType } from "./sensor/devices/co2-sensor.js";
-import { ElectricalMeterType } from "./sensor/devices/electrical-meter.js";
+import {
+  BidirectionalElectricalMeterType,
+  ElectricalMeterType,
+} from "./sensor/devices/electrical-meter.js";
 import {
   ElectricalSensorType,
   SolarPowerType,
@@ -419,7 +422,9 @@ const matterDeviceTypeFactories: Partial<
   pm10_sensor: (ha) => Pm10SensorType.set({ homeAssistantEntity: ha }),
   carbon_dioxide_sensor: (ha) => Co2SensorType.set({ homeAssistantEntity: ha }),
   electrical_meter: (ha) =>
-    ElectricalMeterType.set({ homeAssistantEntity: ha }),
+    ha.mapping?.exportedEnergyEntity
+      ? BidirectionalElectricalMeterType.set({ homeAssistantEntity: ha })
+      : ElectricalMeterType.set({ homeAssistantEntity: ha }),
   // Legacy SolarPower alias, kept for existing mappings.
   electrical_sensor: (ha) =>
     ElectricalSensorType.set({ homeAssistantEntity: ha }),

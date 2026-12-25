@@ -242,7 +242,13 @@
     "customVendorName": "Custom Vendor Name",
     "customVendorNameHelp": "Override the vendor/manufacturer name reported to Matter controllers.",
     "customSerialNumber": "Custom Serial Number",
-    "customSerialNumberHelp": "Override the serial number reported to Matter controllers."
+    "customSerialNumberHelp": "Override the serial number reported to Matter controllers.",
+    "dialog": {
+      "exportedPowerSensor": "Potenza immessa in rete",
+      "exportedPowerHelp": "Sensore positivo di immissione (W). La potenza netta è il prelievo meno l'immissione. Usare un sensore positivo di prelievo separato.",
+      "exportedEnergySensor": "Energia immessa in rete",
+      "exportedEnergyHelp": "Contatore cumulativo separato dell'energia immessa (kWh). Non utilizzare un contatore netto o giornaliero."
+    }
   },
   "languageSwitcher": {
     "disclaimer": "Le traduzioni potrebbero essere incomplete.",

@@ -137,6 +137,29 @@ A battery `sensor` (`device_class: battery`) is exposed as a Matter Battery Stor
 
 ---
 
+## Bidirectional Electrical Meter
+
+Select **Electrical Meter (Power/Energy/Voltage/Current)** explicitly to opt in to distinct import and export readings on a single endpoint.
+
+- The primary energy entity or `energyEntity` reports cumulative imported energy.
+- `exportedEnergyEntity` reports the separate, non-negative cumulative exported energy. It enables the ExportedEnergy feature.
+- `powerEntity` (or a primary power sensor) and `exportedPowerEntity` are separate non-negative import and export power magnitudes. Matter receives import minus export; a negative result means export. If either input is unavailable, net power becomes unavailable rather than assuming zero.
+- Without the new fields, existing consumption meters retain their original semantics.
+
+```json
+{
+  "entityId": "sensor.grid_import_total",
+  "matterDeviceType": "electrical_meter",
+  "powerEntity": "sensor.grid_import_power",
+  "exportedPowerEntity": "sensor.grid_export_power",
+  "exportedEnergyEntity": "sensor.grid_export_total"
+}
+```
+
+Use lifetime counters, not daily or net energy. Do not separately expose the same import/export measurements as extra consumption meters. This mapping does not guarantee historical graphs on every controller.
+
+---
+
 ## Electrical Utility Meter
 
 An energy `sensor` (`device_class: energy`, kWh) can opt in to the Matter 1.4 ElectricalUtilityMeter (0x0511) instead of the default ElectricalMeter. Set the Matter device type to **Electrical Utility Meter (Meter Identification)**. The endpoint carries the same power/energy measurement clusters (companion `powerEntity`, `voltageEntity`, `currentEntity` sensors fold in as usual) plus a MeterIdentification cluster.

@@ -227,6 +227,10 @@ export interface EntityMappingConfig {
    * Example: "sensor.smart_plug_energy"
    */
   readonly energyEntity?: string;
+  /** ElectricalMeter only: separate non-negative export power sensor (W/kW). */
+  readonly exportedPowerEntity?: string;
+  /** ElectricalMeter only: separate lifetime energy exported counter (Wh/kWh). */
+  readonly exportedEnergyEntity?: string;
   /**
    * Optional: Serial number reported via the MeterIdentification cluster of an
    * Electrical Utility Meter (0x0511). Unset reports null (unavailable).
@@ -557,6 +561,10 @@ export interface EntityMappingRequest {
   readonly lockPinMaxLength?: number;
   readonly powerEntity?: string;
   readonly energyEntity?: string;
+  /** ElectricalMeter only: separate non-negative export power sensor (W/kW). */
+  readonly exportedPowerEntity?: string;
+  /** ElectricalMeter only: separate lifetime energy exported counter (Wh/kWh). */
+  readonly exportedEnergyEntity?: string;
   readonly meterSerialNumber?: string;
   readonly pointOfDelivery?: string;
   readonly voltageEntity?: string;

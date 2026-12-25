@@ -96,6 +96,8 @@ export function entityMappingApi(
       lockPinMaxLength: body.lockPinMaxLength,
       powerEntity: body.powerEntity,
       energyEntity: body.energyEntity,
+      exportedPowerEntity: body.exportedPowerEntity,
+      exportedEnergyEntity: body.exportedEnergyEntity,
       meterSerialNumber: body.meterSerialNumber,
       pointOfDelivery: body.pointOfDelivery,
       voltageEntity: body.voltageEntity,

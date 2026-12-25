@@ -16,6 +16,7 @@ import { HomeAssistantActions } from "../../../../../services/home-assistant/hom
 import { HomeAssistantConfig } from "../../../../../services/home-assistant/home-assistant-config.js";
 import { HomeAssistantEntityBehavior } from "../../../../behaviors/home-assistant-entity-behavior.js";
 import { AggregatorEndpoint } from "../../../aggregator-endpoint.js";
+import { getMappedEntityIds } from "../../../entity-endpoint.js";
 import { createLegacyEndpointType } from "../../create-legacy-endpoint-type.js";
 
 // #419 lesson: an ElectricalMeter (0x0514) whose mandatory measurement clusters
@@ -401,5 +402,101 @@ describe("electrical meter bring-up (#419 seeding)", () => {
       },
     );
     expect(snapshot.cumulativeEnergy).toBe(12_500_000);
+  });
+
+  it.each([
+    [3633, 0, 3_633_000],
+    [0, 1250, -1_250_000],
+    [0, 0, 0],
+    [500, 300, 200_000],
+  ])("reports grid import %s W and export %s W as signed power", async (imported, exported, expected) => {
+    const readings: Record<string, number | undefined> = {
+      "sensor.grid_import_power": imported,
+      "sensor.grid_export_power": exported,
+      "sensor.grid_export_total": 8127.5,
+    };
+    env.set(EntityStateProvider, {
+      getState: () => undefined,
+      getNumericState: (id: string) => readings[id] ?? null,
+      getBatteryPercent: () => null,
+      // biome-ignore lint/suspicious/noExplicitAny: test stub
+    } as any);
+    const mapping: EntityMappingConfig = {
+      entityId: "sensor.grid_import_total",
+      matterDeviceType: "electrical_meter",
+      powerEntity: "sensor.grid_import_power",
+      exportedPowerEntity: "sensor.grid_export_power",
+      exportedEnergyEntity: "sensor.grid_export_total",
+    };
+    const snapshot = await bringUp(
+      sensorEntity("sensor.grid_import_total", "3934.657", "energy", "kWh"),
+      mapping,
+    );
+    expect(snapshot.deviceTypes).toContain(ELECTRICAL_METER);
+    expect(snapshot.activePower).toBe(expected);
+    expect(snapshot.cumulativeEnergy).toBe(3_934_657_000);
+    // biome-ignore lint/suspicious/noExplicitAny: read cluster state
+    const state = endpoint.state as any;
+    expect(
+      Number(
+        state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy,
+      ),
+    ).toBe(8_127_500_000);
+    expect(state.electricalEnergyMeasurement.featureMap.exportedEnergy).toBe(
+      true,
+    );
+    expect(getMappedEntityIds(mapping)).toContain("sensor.grid_export_power");
+    expect(getMappedEntityIds(mapping)).toContain("sensor.grid_export_total");
+    expect(violations()).toEqual([]);
+  });
+
+  it("does not invent grid flow or reset the export counter during an outage", async () => {
+    const readings: Record<string, number | undefined> = {
+      "sensor.grid_import_power": 0,
+      "sensor.grid_export_power": 1250,
+      "sensor.grid_export_total": 8127.5,
+    };
+    env.set(EntityStateProvider, {
+      getState: () => undefined,
+      getNumericState: (id: string) => readings[id] ?? null,
+      getBatteryPercent: () => null,
+      // biome-ignore lint/suspicious/noExplicitAny: test stub
+    } as any);
+    const entity = sensorEntity(
+      "sensor.grid_import_total",
+      "3934.657",
+      "energy",
+      "kWh",
+    );
+    await bringUp(entity, {
+      entityId: entity.entity_id,
+      matterDeviceType: "electrical_meter",
+      powerEntity: "sensor.grid_import_power",
+      exportedPowerEntity: "sensor.grid_export_power",
+      exportedEnergyEntity: "sensor.grid_export_total",
+    });
+    readings["sensor.grid_import_power"] = undefined;
+    readings["sensor.grid_export_total"] = undefined;
+    await endpoint.setStateOf(HomeAssistantEntityBehavior, {
+      entity: sensorEntity(
+        "sensor.grid_import_total",
+        "3934.658",
+        "energy",
+        "kWh",
+      ),
+    });
+    // biome-ignore lint/suspicious/noExplicitAny: read cluster state
+    const state = endpoint.state as any;
+    expect(state.electricalPowerMeasurement.activePower).toBeNull();
+    expect(
+      Number(
+        state.electricalEnergyMeasurement.cumulativeEnergyImported?.energy,
+      ),
+    ).toBe(3_934_658_000);
+    expect(
+      Number(
+        state.electricalEnergyMeasurement.cumulativeEnergyExported?.energy,
+      ),
+    ).toBe(8_127_500_000);
   });
 });
