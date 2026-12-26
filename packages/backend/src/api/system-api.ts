@@ -8,8 +8,8 @@ import express from "express";
 import {
   compareSolarVersions,
   isSolarVersion,
-  selectLatestSolarRelease,
   SOLAR_RELEASES_URL,
+  selectLatestSolarRelease,
 } from "./solar-update-channel.js";
 
 const execAsync = promisify(exec);

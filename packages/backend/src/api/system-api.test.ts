@@ -82,11 +82,8 @@ describe("Solar Matter Energy update channel", () => {
 
   it("uses numeric version ordering for Solar releases", () => {
     expect(
-      toUpdateCheckResponse(
-        "2.1.2-solar.3",
-        solar("v2.1.2-solar.10"),
-        "Docker",
-      ).updateAvailable,
+      toUpdateCheckResponse("2.1.2-solar.3", solar("v2.1.2-solar.10"), "Docker")
+        .updateAvailable,
     ).toBe(true);
     for (const version of [
       "v2.1.2-solar.2",
@@ -99,11 +96,8 @@ describe("Solar Matter Energy update channel", () => {
       ).toBe(false);
     }
     expect(
-      toUpdateCheckResponse(
-        "2.1.2-solar.99",
-        solar("v2.1.3-solar.1"),
-        "Docker",
-      ).updateAvailable,
+      toUpdateCheckResponse("2.1.2-solar.99", solar("v2.1.3-solar.1"), "Docker")
+        .updateAvailable,
     ).toBe(true);
   });
 

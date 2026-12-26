@@ -14,10 +14,7 @@ describe.skipIf(process.platform === "win32")("add-on healthcheck", () => {
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "hamh-healthcheck-"));
     const wget = join(dir, "wget");
-    writeFileSync(
-      wget,
-      '#!/bin/sh\necho "$@"\nexit "${MOCK_WGET_EXIT:-0}"\n',
-    );
+    writeFileSync(wget, '#!/bin/sh\necho "$@"\nexit "$MOCK_WGET_EXIT"\n');
     chmodSync(wget, 0o755);
   });
 
