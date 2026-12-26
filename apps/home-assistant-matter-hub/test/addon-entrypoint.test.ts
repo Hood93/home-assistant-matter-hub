@@ -54,6 +54,7 @@ describe.skipIf(process.platform === "win32")(
       const env: Record<string, string> = {
         PATH: `${dir}:${process.env.PATH}`,
         SUPERVISOR_TOKEN: "supervisor-secret",
+        HAMH_HEALTH_PORT_FILE: join(dir, "health-port"),
       };
       for (const [key, value] of Object.entries(options)) {
         env[`OPT_${key}`] = value;
@@ -181,6 +182,9 @@ describe.skipIf(process.platform === "win32")(
       for (const options of [{}, { allow_local_access: "false" }]) {
         const r = run(options);
         expect(r.args).toContain("--web-port=8482");
+        expect(readFileSync(join(dir, "health-port"), "utf8").trim()).toBe(
+          "8482",
+        );
         expect(r.whitelist).toEqual(["172.30.32.2"]);
         expect(r.auth).toBe(":");
         expect(r.args.join("\n")).not.toContain("auth");

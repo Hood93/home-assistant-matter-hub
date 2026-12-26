@@ -1,4 +1,4 @@
-version: "2.1.2-solar.2"
+version: "2.1.2-solar.3"
 image: ghcr.io/hood93/solar-matter-energy
 slug: solar_matter_energy
 name: Solar Matter Energy
@@ -12,7 +12,7 @@ host_network: true
 environment:
   SOLAR_MATTER_ENERGY: "1"
 startup: application
-boot: manual
+boot: auto
 stage: experimental
 init: false
 arch:

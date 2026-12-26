@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/checkout@v6
@@ -91,3 +91,22 @@ jobs:
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.title=Solar Matter Energy
+      - name: Publish fork-specific release after the image is available
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists"
+            exit 0
+          fi
+          notes="$(mktemp)"
+          awk -v version="$VERSION" '
+            $0 == "## " version { printing=1; next }
+            printing && /^## / { exit }
+            printing { print }
+          ' solar_matter_energy/CHANGELOG.md > "$notes"
+          test -s "$notes"
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+            --title "Solar Matter Energy $VERSION" --notes-file "$notes"

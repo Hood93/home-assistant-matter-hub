@@ -5,12 +5,18 @@ Experimental fork of Home Assistant Matter Hub 2.1.2. It exposes measured electr
 ## Install alongside Matter Hub
 
 - Add the repository URL `https://github.com/Hood93/home-assistant-matter-hub#feature_energy_flow` in the Home Assistant app store.
-- Install **Solar Matter Energy**. The image is `ghcr.io/hood93/solar-matter-energy:2.1.2-solar.2`. It must be publicly readable in GHCR.
-- Keep the existing Matter Hub installed. Start the new app manually and open its web UI via ingress.
+- Install **Solar Matter Energy**. The image is `ghcr.io/hood93/solar-matter-energy:2.1.2-solar.3`. It must be publicly readable in GHCR.
+- Keep the existing Matter Hub installed. Open the new app via ingress. New installations default to start on boot; on existing installations verify Start on boot and enable Watchdog in the app info panel.
 - The app has its own slug and app_config mount, and the original storage is not imported. Keep the two installations' backups and pairing codes distinct.
 - New Matter nodes use ports starting at 15540. Verify these ports are free on the host. Do not copy the existing bridges or reuse their ports, IDs or pairing codes. The web ingress port is allocated by Supervisor.
 - Requires a Supervisor that supports the app_config mount (2026.07.1 or later). Home Assistant Core 2026.7.1 or later is required by this app configuration.
 - Do not expose the HTTP API on the LAN. Local API access is disabled by default.
+
+## Updates and recovery
+
+- The update checker lists only published Solar Matter Energy releases from the fork. The upstream Matter Hub version is never treated as an update to this package. The release is published only after CI and the multi-architecture image publish succeed.
+- The Docker healthcheck probes the existing readiness API over the Supervisor-assigned loopback port. It tolerates a 16-minute startup period and requires ten consecutive failures before Docker marks it unhealthy; this gives the existing WebSocket reconnection and bridge auto-recovery time to work. Enable Supervisor Watchdog for automatic restart on unhealthy or crashed containers.
+- If HA is unavailable for a long time a watchdog restart is possible. Check the app and Supervisor logs before repeatedly restarting, and do not remove devices or clear storage. This measures HA connection and process responsiveness, not proof that Apple Home has received every individual sensor update.
 
 ## Test configuration (LuxPower)
 

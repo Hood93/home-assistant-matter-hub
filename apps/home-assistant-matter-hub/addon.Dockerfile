@@ -52,4 +52,10 @@ RUN printf '%s\n' \
  && ln -s /install/node_modules/.bin/home-assistant-matter-hub /usr/local/bin/home-assistant-matter-hub \
  && rm /install/package.tgz
 
+COPY addon-healthcheck.sh /addon-healthcheck.sh
+# During HA startup the client can legitimately wait up to 15 minutes.
+# Ten consecutive failed probes (~5 minutes) let reconnect/recovery work first.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=16m --retries=10 \
+  CMD ["/bin/sh", "/addon-healthcheck.sh"]
+
 CMD ["/docker-entrypoint.sh"]

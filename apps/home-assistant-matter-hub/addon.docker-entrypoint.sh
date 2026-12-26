@@ -105,6 +105,15 @@ fi
 # The CLI reads HAMH_* variables; argv would show the token in ps.
 export HAMH_HOME_ASSISTANT_ACCESS_TOKEN="$ha_token"
 
+# Supervisor allocates a different ingress port for each add-on. Persist only
+# this non-secret port in the container so Docker healthchecks use the same one.
+web_port="$(bashio::addon.ingress_port)"
+if ! [[ "$web_port" =~ ^[0-9]{1,5}$ ]] || (( 10#$web_port < 1 || 10#$web_port > 65535 )); then
+  echo "Invalid Supervisor ingress port" >&2
+  exit 1
+fi
+printf '%s\n' "$web_port" > "${HAMH_HEALTH_PORT_FILE:-/run/hamh-web-port}"
+
 # Lets a client on this host reach the API, behind basic auth when a password is set.
 local_args=()
 local_api_password=$(bashio::config 'local_api_password' '')
@@ -116,9 +125,9 @@ if bashio::config.true 'allow_local_access'; then
   if [ -n "$local_api_password" ]; then
     export HAMH_HTTP_AUTH_USERNAME="hamh"
     export HAMH_HTTP_AUTH_PASSWORD="$local_api_password"
-    bashio::log.info "Local API: http://127.0.0.1:$(bashio::addon.ingress_port) with user name hamh"
+    bashio::log.info "Local API: http://127.0.0.1:$web_port with user name hamh"
   else
-    bashio::log.warning "Local API: http://127.0.0.1:$(bashio::addon.ingress_port) without a password, every process on this host has full control"
+    bashio::log.warning "Local API: http://127.0.0.1:$web_port without a password, every process on this host has full control"
   fi
 elif [ -n "$local_api_password" ]; then
   bashio::log.warning "local_api_password is set but allow_local_access is off, the local API stays closed"
@@ -139,7 +148,7 @@ exec home-assistant-matter-hub start \
   --mdns-network-interface="$mdns_interface" \
   --mdns-strip-global-ipv6=$(bashio::config 'mdns_strip_global_ipv6' 'false') \
   --storage-location=/config/data \
-  --web-port=$(bashio::addon.ingress_port) \
+  --web-port=$web_port \
   --home-assistant-url="$ha_url" \
   --http-ip-whitelist="172.30.32.2" \
   ${local_args[@]+"${local_args[@]}"}

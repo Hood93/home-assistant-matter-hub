@@ -229,8 +229,9 @@ export function healthApi(
   });
 
   router.get("/ready", (_, res) => {
+    // A connected websocket during HA boot is not ready to serve fresh states.
     const haConnected = haClient.connection?.connected ?? false;
-    if (haConnected) {
+    if (haConnected && haClient.haRunning) {
       res.status(200).send("OK");
     } else {
       res.status(503).send("Not Ready");

@@ -5,6 +5,12 @@ import { promisify } from "node:util";
 import v8 from "node:v8";
 import { Logger } from "@matter/general";
 import express from "express";
+import {
+  compareSolarVersions,
+  isSolarVersion,
+  selectLatestSolarRelease,
+  SOLAR_RELEASES_URL,
+} from "./solar-update-channel.js";
 
 const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
@@ -81,6 +87,9 @@ export interface GithubLatestRelease {
 
 // releases/latest is the newest stable, an alpha ahead of it is not behind
 function isNewer(latest: string, current: string) {
+  if (isSolarVersion(latest) || isSolarVersion(current)) {
+    return compareSolarVersions(latest, current) === 1;
+  }
   const [a, b] = [latest, current].map((v) =>
     v.split("-")[0].split(".").map(Number),
   );
@@ -113,8 +122,12 @@ export function systemApi(
 
   router.get("/update-check", async (_req, res) => {
     try {
+      const solarMode =
+        process.env.SOLAR_MATTER_ENERGY === "1" || isSolarVersion(version);
       const response = await fetch(
-        "https://api.github.com/repos/riddix/home-assistant-matter-hub/releases/latest",
+        solarMode
+          ? SOLAR_RELEASES_URL
+          : "https://api.github.com/repos/riddix/home-assistant-matter-hub/releases/latest",
         {
           headers: { Accept: "application/vnd.github.v3+json" },
           signal: AbortSignal.timeout(10000),
@@ -124,7 +137,16 @@ export function systemApi(
         res.status(502).json({ error: "Failed to check for updates" });
         return;
       }
-      const data = (await response.json()) as GithubLatestRelease;
+      const payload: unknown = await response.json();
+      const data = solarMode
+        ? selectLatestSolarRelease(payload)
+        : (payload as GithubLatestRelease);
+      if (!data) {
+        res
+          .status(404)
+          .json({ error: "No published Solar Matter Energy release" });
+        return;
+      }
       res.json(toUpdateCheckResponse(version, data, detectEnvironment()));
     } catch (error) {
       logger.error("Failed to check for updates:", error);
