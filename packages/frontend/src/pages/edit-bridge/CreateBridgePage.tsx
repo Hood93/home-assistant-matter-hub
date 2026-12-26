@@ -33,7 +33,7 @@ const defaultConfig: Omit<BridgeConfig, "port"> = {
 };
 
 function nextFreePort(usedPorts: Record<number, string>) {
-  let port = 5540;
+  let port = import.meta.env.VITE_SOLAR_MATTER_ENERGY === "1" ? 15540 : 5540;
   while (usedPorts[port]) {
     port++;
   }

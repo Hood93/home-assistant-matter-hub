@@ -281,7 +281,9 @@ export class BridgeService extends Service {
     await Promise.all(this.bridges.map((bridge) => bridge.dispose()));
   }
 
-  getNextAvailablePort(startPort = 5540): number {
+  getNextAvailablePort(
+    startPort = process.env.SOLAR_MATTER_ENERGY === "1" ? 15540 : 5540,
+  ): number {
     const usedPorts = new Set([
       ...this.bridges.map((b) => b.data.port),
       ...this.pendingPorts,

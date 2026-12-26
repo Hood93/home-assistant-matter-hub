@@ -128,6 +128,9 @@ function useFlagLabel() {
   };
 }
 
+const DEFAULT_BRIDGE_PORT =
+  import.meta.env.VITE_SOLAR_MATTER_ENERGY === "1" ? 15540 : 5540;
+
 export function BridgeWizard({ open, onClose, onComplete }: BridgeWizardProps) {
   const { t } = useTranslation();
   const flagLabel = useFlagLabel();
@@ -142,7 +145,7 @@ export function BridgeWizard({ open, onClose, onComplete }: BridgeWizardProps) {
   >();
   const [currentBridge, setCurrentBridge] = useState<WizardBridge>({
     name: "",
-    port: 5540,
+    port: DEFAULT_BRIDGE_PORT,
     serverMode: false,
     filter: { include: [], exclude: [] },
   });
@@ -223,7 +226,7 @@ export function BridgeWizard({ open, onClose, onComplete }: BridgeWizardProps) {
       setSelectedTemplate(undefined);
       setCurrentBridge((prev) => ({
         name: "",
-        port: Number.isNaN(prev.port) ? 5540 : prev.port,
+        port: Number.isNaN(prev.port) ? DEFAULT_BRIDGE_PORT : prev.port,
         serverMode: false,
         filter: { include: [], exclude: [] },
       }));

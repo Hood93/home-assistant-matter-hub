@@ -46,6 +46,20 @@ function makeService(
 }
 
 describe("BridgeService stored port collision", () => {
+  it("uses a separate default port range for Solar Matter Energy", async () => {
+    vi.stubEnv("SOLAR_MATTER_ENERGY", "1");
+    try {
+      const svc = await makeService([
+        storedBridge("original", 5540),
+        storedBridge("solar", 15540),
+      ]);
+      expect(svc.getNextAvailablePort()).toBe(15541);
+      expect(svc.getNextAvailablePort(5540)).toBe(5541);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("moves a second stored bridge off a port already taken and persists it", async () => {
     const add = vi.fn().mockResolvedValue(undefined);
     const svc = await makeService(

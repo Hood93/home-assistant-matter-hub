@@ -1,4 +1,4 @@
-name: PataHome Energy Verification
+name: Solar Matter Energy Verification
 
 on:
   push:
@@ -29,4 +29,65 @@ jobs:
         run: pnpm --filter @home-assistant-matter-hub/backend run test src/matter/endpoints/legacy/sensor/devices/electrical-meter-bringup.test.ts src/matter/endpoints/legacy/sensor/devices/battery-storage-ess-bringup.test.ts --maxWorkers=1
       - name: Run full regression suite with bounded concurrency
         run: pnpm -r --workspace-concurrency=1 run test --maxWorkers=2
-      - run: pnpm run build
+      - name: Read add-on version
+        id: version
+        run: |
+          version=$(sed -n 's/^version: "\([^"]*\)"/\1/p' solar_matter_energy/config.yaml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-solar\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build Solar Matter Energy package
+        run: pnpm run build
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          VITE_SOLAR_MATTER_ENERGY: "1"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: solar-matter-energy-package
+          path: apps/home-assistant-matter-hub/package.tgz
+          if-no-files-found: error
+
+  publish:
+    name: Build and publish Solar Matter Energy container
+    needs: verify
+    if: github.repository == 'Hood93/home-assistant-matter-hub' && github.ref == 'refs/heads/feature_energy_flow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: solar-matter-energy-package
+          path: apps/home-assistant-matter-hub/
+      - name: Read add-on version
+        id: version
+        run: |
+          version=$(sed -n 's/^version: "\([^"]*\)"/\1/p' solar_matter_energy/config.yaml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-solar\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-docker
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish fork-specific multi-architecture image
+        uses: docker/build-push-action@v7
+        with:
+          push: true
+          platforms: linux/amd64,linux/arm64
+          context: apps/home-assistant-matter-hub/
+          file: apps/home-assistant-matter-hub/addon.Dockerfile
+          build-args: |
+            NODE_VERSION=24
+            PACKAGE_VERSION=${{ steps.version.outputs.version }}
+          tags: ghcr.io/hood93/solar-matter-energy:${{ steps.version.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/Hood93/home-assistant-matter-hub
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=Solar Matter Energy
