@@ -63,7 +63,10 @@ import { ScriptDevice } from "./script/index.js";
 import { InputSelectDevice, SelectDevice } from "./select/index.js";
 import { AirQualitySensorType } from "./sensor/devices/air-quality-sensor.js";
 import { BatterySensorType } from "./sensor/devices/battery-sensor.js";
-import { batteryStorageEssType } from "./sensor/devices/battery-storage-ess.js";
+import {
+  batteryStorageEssType,
+  hasBatteryStorageMeasurements,
+} from "./sensor/devices/battery-storage-ess.js";
 import { CarbonMonoxideSensorType } from "./sensor/devices/carbon-monoxide-sensor.js";
 import { Co2SensorType } from "./sensor/devices/co2-sensor.js";
 import {
@@ -403,14 +406,7 @@ const matterDeviceTypeFactories: Partial<
     AirQualitySensorType.set({ homeAssistantEntity: ha }),
   battery_storage: (ha) => {
     // A mapped power/energy sensor upgrades the battery to a full ESS endpoint.
-    if (
-      ha.mapping?.batteryPowerEntity ||
-      ha.mapping?.batteryEnergyEntity ||
-      ha.mapping?.batteryChargePowerEntity ||
-      ha.mapping?.batteryDischargePowerEntity ||
-      ha.mapping?.batteryChargeEnergyEntity ||
-      ha.mapping?.batteryDischargeEnergyEntity
-    ) {
+    if (hasBatteryStorageMeasurements(ha.mapping)) {
       return batteryStorageEssType(ha.mapping).set({ homeAssistantEntity: ha });
     }
     return BatterySensorType.set({ homeAssistantEntity: ha });

@@ -237,6 +237,18 @@ const BatteryStorageEssBase = BatteryStorageDevice.with(
   }),
 );
 
+// Both automatic and explicit battery mappings must select the same ESS type.
+export function hasBatteryStorageMeasurements(mapping?: EntityMappingConfig) {
+  return Boolean(
+    mapping?.batteryPowerEntity ||
+      mapping?.batteryEnergyEntity ||
+      mapping?.batteryChargePowerEntity ||
+      mapping?.batteryDischargePowerEntity ||
+      mapping?.batteryChargeEnergyEntity ||
+      mapping?.batteryDischargeEnergyEntity,
+  );
+}
+
 // BatteryStorage (0x0018) that also carries the electrical measurement clusters
 // of a home battery. Only the clusters a mapping actually feeds get mounted,
 // an unmapped one would advertise made-up zeros. A plain battery-percent

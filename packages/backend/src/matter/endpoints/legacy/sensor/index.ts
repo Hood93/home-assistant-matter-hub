@@ -8,7 +8,10 @@ import { diagnosticEventBus } from "../../../../services/diagnostics/diagnostic-
 import type { HomeAssistantEntityBehavior } from "../../../behaviors/home-assistant-entity-behavior.js";
 import { AirQualitySensorType } from "./devices/air-quality-sensor.js";
 import { BatterySensorType } from "./devices/battery-sensor.js";
-import { batteryStorageEssType } from "./devices/battery-storage-ess.js";
+import {
+  batteryStorageEssType,
+  hasBatteryStorageMeasurements,
+} from "./devices/battery-storage-ess.js";
 import { CarbonMonoxideSensorType } from "./devices/carbon-monoxide-sensor.js";
 import { Co2SensorType } from "./devices/co2-sensor.js";
 import { ElectricalMeterType } from "./devices/electrical-meter.js";
@@ -127,7 +130,7 @@ export function SensorDevice(
   if (deviceClass === SensorDeviceClass.battery) {
     // A battery with mapped power/energy sensors becomes a full BatteryStorage
     // ESS; a plain percent sensor keeps the lighter battery type.
-    if (mapping?.batteryPowerEntity || mapping?.batteryEnergyEntity) {
+    if (hasBatteryStorageMeasurements(mapping)) {
       return batteryStorageEssType(mapping).set({ homeAssistantEntity });
     }
     return BatterySensorType.set({ homeAssistantEntity });
