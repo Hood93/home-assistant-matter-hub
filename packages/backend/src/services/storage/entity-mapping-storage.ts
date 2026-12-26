@@ -243,6 +243,11 @@ export class EntityMappingStorage extends Service {
       powerEntity: request.powerEntity?.trim() || undefined,
       energyEntity: request.energyEntity?.trim() || undefined,
       exportedPowerEntity: request.exportedPowerEntity?.trim() || undefined,
+      solarPositivePower:
+        request.matterDeviceType === "solar_power" &&
+        request.solarPositivePower === true
+          ? true
+          : undefined,
       exportedEnergyEntity: request.exportedEnergyEntity?.trim() || undefined,
       meterSerialNumber: request.meterSerialNumber?.trim() || undefined,
       pointOfDelivery: request.pointOfDelivery?.trim() || undefined,
@@ -328,6 +333,7 @@ export class EntityMappingStorage extends Service {
       !config.powerEntity &&
       !config.energyEntity &&
       !config.exportedPowerEntity &&
+      !config.solarPositivePower &&
       !config.exportedEnergyEntity &&
       !config.meterSerialNumber &&
       !config.pointOfDelivery &&
@@ -555,6 +561,13 @@ function sanitizeLoaded(config: StoredMapping): StoredMapping {
   const { customServiceAreas, customFanSpeedTags, fanWindPresets } = config;
   return {
     ...config,
+    ...(config.solarPositivePower !== undefined && {
+      solarPositivePower:
+        config.matterDeviceType === "solar_power" &&
+        config.solarPositivePower === true
+          ? true
+          : undefined,
+    }),
     ...(customServiceAreas !== undefined && {
       customServiceAreas: sanitizeServiceAreas(customServiceAreas),
     }),

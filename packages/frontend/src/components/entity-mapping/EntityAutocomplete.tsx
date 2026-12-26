@@ -18,6 +18,7 @@ interface EntityAutocompleteProps {
   placeholder?: string;
   helperText?: string;
   domain?: string;
+  quantity?: "power" | "energy" | "voltage" | "current";
   fullWidth?: boolean;
   margin?: "none" | "dense" | "normal";
 }
@@ -29,6 +30,7 @@ export function EntityAutocomplete({
   placeholder,
   helperText,
   domain,
+  quantity,
   fullWidth = true,
   margin = "normal",
 }: EntityAutocompleteProps) {
@@ -44,6 +46,7 @@ export function EntityAutocomplete({
       try {
         const params = new URLSearchParams({ limit: "50" });
         if (domain) params.set("domain", domain);
+        if (quantity) params.set("quantity", quantity);
         if (search) params.set("search", search);
 
         const response = await fetch(
@@ -59,7 +62,7 @@ export function EntityAutocomplete({
         setLoading(false);
       }
     },
-    [domain],
+    [domain, quantity],
   );
 
   // Load initial options on mount

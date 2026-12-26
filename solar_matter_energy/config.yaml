@@ -1,4 +1,4 @@
-version: "2.1.2-solar.1"
+version: "2.1.2-solar.2"
 image: ghcr.io/hood93/solar-matter-energy
 slug: solar_matter_energy
 name: Solar Matter Energy

@@ -166,6 +166,7 @@ export function EntityMappingDialog({
   const [powerEntity, setPowerEntity] = useState("");
   const [energyEntity, setEnergyEntity] = useState("");
   const [exportedPowerEntity, setExportedPowerEntity] = useState("");
+  const [solarPositivePower, setSolarPositivePower] = useState(false);
   const [exportedEnergyEntity, setExportedEnergyEntity] = useState("");
   const [meterSerialNumber, setMeterSerialNumber] = useState("");
   const [pointOfDelivery, setPointOfDelivery] = useState("");
@@ -298,6 +299,7 @@ export function EntityMappingDialog({
       setPowerEntity(currentMapping?.powerEntity || "");
       setEnergyEntity(currentMapping?.energyEntity || "");
       setExportedPowerEntity(currentMapping?.exportedPowerEntity || "");
+      setSolarPositivePower(currentMapping?.solarPositivePower === true);
       setExportedEnergyEntity(currentMapping?.exportedEnergyEntity || "");
       setMeterSerialNumber(currentMapping?.meterSerialNumber || "");
       setPointOfDelivery(currentMapping?.pointOfDelivery || "");
@@ -485,6 +487,10 @@ export function EntityMappingDialog({
         lockPinMaxLength: parsePinLength(lockPinMaxLength),
         powerEntity: powerEntity.trim() || undefined,
         energyEntity: energyEntity.trim() || undefined,
+        solarPositivePower:
+          matterDeviceType === "solar_power" && solarPositivePower
+            ? true
+            : undefined,
         exportedPowerEntity:
           matterDeviceType === "electrical_meter"
             ? exportedPowerEntity.trim() || undefined
@@ -591,6 +597,7 @@ export function EntityMappingDialog({
     powerEntity,
     energyEntity,
     exportedPowerEntity,
+    solarPositivePower,
     exportedEnergyEntity,
     meterSerialNumber,
     pointOfDelivery,
@@ -1375,6 +1382,7 @@ export function EntityMappingDialog({
         {showElectricalMeterFields && (
           <>
             <EntityAutocomplete
+              quantity="power"
               value={powerEntity}
               onChange={setPowerEntity}
               label={t("mapping.dialog.powerSensor")}
@@ -1383,6 +1391,7 @@ export function EntityMappingDialog({
               domain="sensor"
             />
             <EntityAutocomplete
+              quantity="energy"
               value={energyEntity}
               onChange={setEnergyEntity}
               label={t("mapping.dialog.energySensor")}
@@ -1390,9 +1399,26 @@ export function EntityMappingDialog({
               helperText={t("mapping.dialog.meterEnergyHelp")}
               domain="sensor"
             />
+            {matterDeviceType === "solar_power" && (
+              <>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={solarPositivePower}
+                      onChange={(e) => setSolarPositivePower(e.target.checked)}
+                    />
+                  }
+                  label={t("mapping.dialog.solarPositivePower")}
+                />
+                <Alert severity={solarPositivePower ? "warning" : "info"}>
+                  {t("mapping.dialog.solarPositivePowerHelp")}
+                </Alert>
+              </>
+            )}
             {matterDeviceType === "electrical_meter" && (
               <>
                 <EntityAutocomplete
+                  quantity="power"
                   value={exportedPowerEntity}
                   onChange={setExportedPowerEntity}
                   label={t("mapping.dialog.exportedPowerSensor")}
@@ -1401,6 +1427,7 @@ export function EntityMappingDialog({
                   domain="sensor"
                 />
                 <EntityAutocomplete
+                  quantity="energy"
                   value={exportedEnergyEntity}
                   onChange={setExportedEnergyEntity}
                   label={t("mapping.dialog.exportedEnergySensor")}
@@ -1411,6 +1438,7 @@ export function EntityMappingDialog({
               </>
             )}
             <EntityAutocomplete
+              quantity="voltage"
               value={voltageEntity}
               onChange={setVoltageEntity}
               label={t("mapping.dialog.voltageSensor")}
@@ -1419,6 +1447,7 @@ export function EntityMappingDialog({
               domain="sensor"
             />
             <EntityAutocomplete
+              quantity="current"
               value={currentEntity}
               onChange={setCurrentEntity}
               label={t("mapping.dialog.currentSensor")}
@@ -1471,6 +1500,7 @@ export function EntityMappingDialog({
               domain="number"
             />
             <EntityAutocomplete
+              quantity="power"
               value={powerEntity}
               onChange={setPowerEntity}
               label={t("mapping.dialog.powerSensor")}
@@ -1479,6 +1509,7 @@ export function EntityMappingDialog({
               domain="sensor"
             />
             <EntityAutocomplete
+              quantity="energy"
               value={energyEntity}
               onChange={setEnergyEntity}
               label={t("mapping.dialog.energySensor")}
@@ -1492,6 +1523,7 @@ export function EntityMappingDialog({
         {showBatteryEnergyFields && (
           <>
             <EntityAutocomplete
+              quantity="power"
               value={batteryPowerEntity}
               onChange={setBatteryPowerEntity}
               label={t("mapping.dialog.batteryPowerSensor")}
@@ -1500,6 +1532,7 @@ export function EntityMappingDialog({
               domain="sensor"
             />
             <EntityAutocomplete
+              quantity="energy"
               value={batteryEnergyEntity}
               onChange={setBatteryEnergyEntity}
               label={t("mapping.dialog.batteryEnergySensor")}
@@ -1508,6 +1541,7 @@ export function EntityMappingDialog({
               domain="sensor"
             />
             <EntityAutocomplete
+              quantity="power"
               value={batteryChargePowerEntity}
               onChange={setBatteryChargePowerEntity}
               label={t("mapping.dialog.batteryChargePowerEntity")}
@@ -1516,6 +1550,7 @@ export function EntityMappingDialog({
               domain="sensor"
             />
             <EntityAutocomplete
+              quantity="power"
               value={batteryDischargePowerEntity}
               onChange={setBatteryDischargePowerEntity}
               label={t("mapping.dialog.batteryDischargePowerEntity")}
@@ -1524,6 +1559,7 @@ export function EntityMappingDialog({
               domain="sensor"
             />
             <EntityAutocomplete
+              quantity="energy"
               value={batteryChargeEnergyEntity}
               onChange={setBatteryChargeEnergyEntity}
               label={t("mapping.dialog.batteryChargeEnergyEntity")}
@@ -1532,6 +1568,7 @@ export function EntityMappingDialog({
               domain="sensor"
             />
             <EntityAutocomplete
+              quantity="energy"
               value={batteryDischargeEnergyEntity}
               onChange={setBatteryDischargeEnergyEntity}
               label={t("mapping.dialog.batteryDischargeEnergyEntity")}

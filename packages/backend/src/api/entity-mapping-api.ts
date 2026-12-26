@@ -5,8 +5,10 @@ import {
   type BridgeService,
   settlesWithin,
 } from "../services/bridges/bridge-service.js";
+import type { HomeAssistantRegistry } from "../services/home-assistant/home-assistant-registry.js";
 import type { EntityIdentityStorage } from "../services/storage/entity-identity-storage.js";
 import type { EntityMappingStorage } from "../services/storage/entity-mapping-storage.js";
+import { electricalMappingError } from "./electrical-mapping-validation.js";
 
 const logger = Logger.get("EntityMappingApi");
 
@@ -44,6 +46,7 @@ export function entityMappingApi(
   mappingStorage: EntityMappingStorage,
   identityStorage: EntityIdentityStorage,
   bridgeService: BridgeService,
+  registry?: HomeAssistantRegistry,
 ): express.Router {
   const router = express.Router();
 
@@ -97,6 +100,7 @@ export function entityMappingApi(
       powerEntity: body.powerEntity,
       energyEntity: body.energyEntity,
       exportedPowerEntity: body.exportedPowerEntity,
+      solarPositivePower: body.solarPositivePower,
       exportedEnergyEntity: body.exportedEnergyEntity,
       meterSerialNumber: body.meterSerialNumber,
       pointOfDelivery: body.pointOfDelivery,
@@ -143,6 +147,11 @@ export function entityMappingApi(
       disableMomentaryFlip: body.disableMomentaryFlip,
     };
 
+    const error = registry && electricalMappingError(request, registry);
+    if (error) {
+      res.status(400).json({ error });
+      return;
+    }
     const config = await mappingStorage.setMapping(request);
     await refreshAfterMappingChange(bridgeService, bridgeId);
     res.status(200).json(config);

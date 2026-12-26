@@ -90,6 +90,7 @@
     "startAll": "Avvia tutti",
     "stopAll": "Arresta tutti",
     "restartAll": "Riavvia tutti",
+    "solarWelcome": "Benvenuto su Solar Matter Energy",
     "welcome": "Benvenuto su Home Assistant Matter Hub",
     "welcomeDescription": "Collega i tuoi dispositivi Home Assistant ai controller Matter come Apple Home, Google Home e Amazon Alexa.",
     "bridgeWizard": "Procedura guidata Bridge",
@@ -244,6 +245,8 @@
     "customSerialNumber": "Custom Serial Number",
     "customSerialNumberHelp": "Override the serial number reported to Matter controllers.",
     "dialog": {
+      "solarPositivePower": "Produzione solare positiva (compatibilità)",
+      "solarPositivePowerHelp": "Mostra la produzione istantanea positiva invece del segno negativo previsto da Matter. L'energia cumulativa esportata resta invariata.",
       "exportedPowerSensor": "Potenza immessa in rete",
       "exportedPowerHelp": "Sensore positivo di immissione (W). La potenza netta è il prelievo meno l'immissione. Usare un sensore positivo di prelievo separato.",
       "exportedEnergySensor": "Energia immessa in rete",

@@ -137,11 +137,16 @@ export class WebApi extends Service {
           this.mappingStorage,
           this.identityStorage,
           this.bridgeService,
+          this.haRegistry,
         ),
       )
       .use(
         "/mapping-profiles",
-        mappingProfileApi(this.mappingStorage, this.bridgeService),
+        mappingProfileApi(
+          this.mappingStorage,
+          this.bridgeService,
+          this.haRegistry,
+        ),
       )
       .use(
         "/lock-credentials",

@@ -135,8 +135,9 @@ class StandalonePowerServer extends PowerFeaturedBase {
       mapping?.matterDeviceType === "solar_power" &&
       patch.activePower != null
     ) {
+      const magnitude = Math.abs(patch.activePower);
       patch.activePower =
-        patch.activePower === 0 ? 0 : -Math.abs(patch.activePower);
+        mapping.solarPositivePower || magnitude === 0 ? magnitude : -magnitude;
     }
 
     if (Object.keys(patch).length > 0) applyPatchState(this.state, patch);

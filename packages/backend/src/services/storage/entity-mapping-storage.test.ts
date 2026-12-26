@@ -80,6 +80,30 @@ it("persists separate grid export mappings through normalization and reload", as
   await storage.dispose();
 });
 
+it("persists and clears the optional solar positive display", async () => {
+  const storage = new EntityMappingStorage(appStorage);
+  await storage.construction;
+  const request = {
+    bridgeId: "b",
+    entityId: "sensor.pv_power",
+    matterDeviceType: "solar_power" as const,
+    solarPositivePower: true,
+  };
+  await storage.setMapping(request);
+  await storage.flush();
+  const reloaded = new EntityMappingStorage(appStorage);
+  await reloaded.construction;
+  expect(reloaded.getMapping("b", request.entityId)?.solarPositivePower).toBe(
+    true,
+  );
+  await reloaded.setMapping({ ...request, solarPositivePower: false });
+  expect(
+    reloaded.getMapping("b", request.entityId)?.solarPositivePower,
+  ).toBeUndefined();
+  await reloaded.dispose();
+  await storage.dispose();
+});
+
 it("persists battery direction mappings through reload", async () => {
   const storage = new EntityMappingStorage(appStorage);
   await storage.construction;

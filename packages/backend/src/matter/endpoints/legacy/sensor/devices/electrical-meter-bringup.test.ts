@@ -344,7 +344,10 @@ describe("electrical meter bring-up (#419 seeding)", () => {
     expect(violations()).toEqual([]);
   });
 
-  it("maps a companion lifetime solar counter without treating it as imported energy", async () => {
+  it.each([
+    false,
+    true,
+  ])("maps solar energy as exported with positive display %s", async (positive) => {
     const total = sensorEntity("sensor.pv_total", "18448.8", "energy", "kWh");
     env.set(EntityStateProvider, {
       getState: (id: string) =>
@@ -360,9 +363,10 @@ describe("electrical meter bring-up (#419 seeding)", () => {
         entityId: "sensor.pv_power",
         matterDeviceType: "solar_power",
         energyEntity: "sensor.pv_total",
+        solarPositivePower: positive,
       },
     );
-    expect(snapshot.activePower).toBe(-1_230_000);
+    expect(snapshot.activePower).toBe(positive ? 1_230_000 : -1_230_000);
     // biome-ignore lint/suspicious/noExplicitAny: read cluster state
     const state = endpoint.state as any;
     expect(

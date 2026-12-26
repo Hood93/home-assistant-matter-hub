@@ -229,6 +229,8 @@ export interface EntityMappingConfig {
   readonly energyEntity?: string;
   /** ElectricalMeter only: separate non-negative export power sensor (W/kW). */
   readonly exportedPowerEntity?: string;
+  /** Optional nonstandard positive display for explicit solar generation. */
+  readonly solarPositivePower?: boolean;
   /** ElectricalMeter only: separate lifetime energy exported counter (Wh/kWh). */
   readonly exportedEnergyEntity?: string;
   /**
@@ -567,6 +569,8 @@ export interface EntityMappingRequest {
   readonly energyEntity?: string;
   /** ElectricalMeter only: separate non-negative export power sensor (W/kW). */
   readonly exportedPowerEntity?: string;
+  /** Optional nonstandard positive display for explicit solar generation. */
+  readonly solarPositivePower?: boolean;
   /** ElectricalMeter only: separate lifetime energy exported counter (Wh/kWh). */
   readonly exportedEnergyEntity?: string;
   readonly meterSerialNumber?: string;
@@ -980,12 +984,12 @@ export const matterDeviceTypeControllerSupport: Record<
     smartthings: "yes",
   },
   electrical_meter: {
-    apple: "no",
+    apple: "partial",
     google: "yes",
     alexa: "no",
     aqara: "unknown",
     smartthings: "unknown",
-    note: "Google Home shows an ElectricalMeter (0x0514). Apple and Alexa do not show standalone power or energy.",
+    note: "Google Home shows an ElectricalMeter (0x0514). Apple Home has displayed live power in Solar Matter Energy tests; aggregation and history are unverified.",
   },
   electrical_sensor: {
     apple: "no",
@@ -1004,20 +1008,20 @@ export const matterDeviceTypeControllerSupport: Record<
     note: "Matter 1.4 ElectricalUtilityMeter (0x0511) with MeterIdentification, plus the same measurement clusters as Electrical Meter. Google Home lists it.",
   },
   solar_power: {
-    apple: "no",
+    apple: "partial",
     google: "no",
     alexa: "unknown",
     aqara: "yes",
     smartthings: "yes",
-    note: "SolarPower (0x0017) for generation. Aqara and SmartThings show it standalone.",
+    note: "SolarPower (0x0017) for generation. Apple Home has displayed signed live power in Solar Matter Energy tests; aggregation and history are unverified.",
   },
   battery_storage: {
-    apple: "no",
+    apple: "partial",
     google: "no",
     alexa: "no",
     aqara: "yes",
     smartthings: "yes",
-    note: "Aqara and SmartThings list battery storage; others show battery inside a device.",
+    note: "Apple Home has displayed live power, battery level and charge status with the Solar Matter Energy directional mapping. History and discharge display are unverified.",
   },
   evse: {
     apple: "no",

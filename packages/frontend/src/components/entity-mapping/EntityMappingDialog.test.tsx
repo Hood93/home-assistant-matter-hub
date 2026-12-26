@@ -34,6 +34,21 @@ describe("EntityMappingDialog", { timeout: 20_000 }, () => {
     vi.unstubAllGlobals();
   });
 
+  it("saves the opt-in positive solar production display", async () => {
+    const onSave = render("sensor", {
+      entityId: "sensor.pv_power",
+      matterDeviceType: "solar_power",
+    });
+    const field = screen.getByRole("switch", {
+      name: /positive solar production/i,
+    });
+    expect(field).not.toBeChecked();
+    fireEvent.click(field);
+    fireEvent.click(save());
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].solarPositivePower).toBe(true);
+  });
+
   it("blocks Save on an invalid vendor id and still clears on empty", async () => {
     const onSave = render("light", {
       entityId: "light.kitchen",

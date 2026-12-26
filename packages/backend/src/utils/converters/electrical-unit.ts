@@ -68,6 +68,25 @@ export function toMatterMilli(
   return Math.round(value * factor);
 }
 
+// Known metadata must agree with the physical quantity. Older sensors without
+// metadata retain the documented default unit; a declared incompatible unit
+// must never be treated as that default.
+export function electricalMetadataCompatible(
+  quantity: ElectricalQuantity,
+  attributes: { device_class?: unknown; unit_of_measurement?: unknown },
+): boolean {
+  const { device_class, unit_of_measurement } = attributes;
+  return (
+    (device_class == null ||
+      device_class === "" ||
+      device_class === quantity) &&
+    (unit_of_measurement == null ||
+      unit_of_measurement === "" ||
+      (typeof unit_of_measurement === "string" &&
+        MILLI_FACTORS[quantity].has(unit_of_measurement)))
+  );
+}
+
 interface StateSource {
   getState(entityId: string): HomeAssistantEntityState | undefined;
   getNumericState(entityId: string): number | null;
@@ -85,6 +104,7 @@ export function mappedMilli(
   const attrs = source.getState(entityId)?.attributes as
     | SensorDeviceAttributes
     | undefined;
+  if (attrs && !electricalMetadataCompatible(quantity, attrs)) return null;
   return toMatterMilli(value, quantity, attrs?.unit_of_measurement);
 }
 

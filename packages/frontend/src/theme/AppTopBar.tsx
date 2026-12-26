@@ -34,6 +34,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
+import { isSolarMatterEnergy, solarAppName } from "../branding.ts";
 import { LogViewer } from "../components/logs/LogViewer.tsx";
 import { LanguageSwitcher } from "../components/misc/LanguageSwitcher.tsx";
 import { StatusIndicator } from "../components/status/StatusIndicator.tsx";
@@ -41,7 +42,9 @@ import { navigation } from "../routes.tsx";
 import { AppLogo } from "./AppLogo.tsx";
 
 export const NAV_WIDTH = 240;
-const APP_TITLE = "Home-Assistant-Matter-Hub";
+const APP_TITLE = isSolarMatterEnergy
+  ? solarAppName
+  : "Home-Assistant-Matter-Hub";
 
 const navItemSx: SxProps<Theme> = (theme) => ({
   borderRadius: 1,

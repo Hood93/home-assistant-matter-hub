@@ -1,6 +1,7 @@
 import express from "express";
 import type { HomeAssistantClient } from "../services/home-assistant/home-assistant-client.js";
 import type { HomeAssistantRegistry } from "../services/home-assistant/home-assistant-registry.js";
+import { electricalMetadataCompatible } from "../utils/converters/electrical-unit.js";
 import { safeClone } from "../utils/json/endpoint-to-json.js";
 
 export interface HomeAssistantEntityInfo {
@@ -74,7 +75,7 @@ export function homeAssistantApi(
   });
 
   router.get("/entities", (req, res) => {
-    const { domain, search, limit = "100", offset = "0" } = req.query;
+    const { domain, search, quantity, limit = "100", offset = "0" } = req.query;
     const limitNum = Math.min(
       500,
       Math.max(1, parseInt(limit as string, 10) || 100),
@@ -99,6 +100,24 @@ export function homeAssistantApi(
         return (
           e.entity_id.toLowerCase().includes(searchLower) ||
           friendlyName?.toLowerCase().includes(searchLower)
+        );
+      });
+    }
+
+    if (
+      quantity === "power" ||
+      quantity === "energy" ||
+      quantity === "voltage" ||
+      quantity === "current"
+    ) {
+      entities = entities.filter((e) => {
+        const attrs = states[e.entity_id]?.attributes;
+        return (
+          e.entity_id.startsWith("sensor.") &&
+          attrs != null &&
+          (attrs.device_class === quantity ||
+            attrs.unit_of_measurement != null) &&
+          electricalMetadataCompatible(quantity, attrs)
         );
       });
     }

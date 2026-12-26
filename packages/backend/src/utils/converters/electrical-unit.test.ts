@@ -70,6 +70,14 @@ describe("mappedMilli", () => {
     );
   });
 
+  it("rejects known incompatible companion units instead of inventing power", () => {
+    expect(
+      mappedMilli(source("3934.657", "kWh"), "sensor.e", "power"),
+    ).toBeNull();
+    expect(mappedMilli(source("250", "W"), "sensor.p", "energy")).toBeNull();
+    expect(mappedMilli(source("42"), "sensor.p", "power")).toBe(42_000);
+  });
+
   it("returns null without a numeric state", () => {
     expect(mappedMilli(source("unavailable", "W"), "sensor.p", "power")).toBe(
       null,

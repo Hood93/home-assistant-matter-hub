@@ -17,6 +17,7 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
 import SettingsIcon from "@mui/icons-material/Settings";
+import SolarPowerIcon from "@mui/icons-material/SolarPower";
 import StopIcon from "@mui/icons-material/Stop";
 import TuneIcon from "@mui/icons-material/Tune";
 import WarningIcon from "@mui/icons-material/Warning";
@@ -47,6 +48,7 @@ import {
   startAllBridges,
   stopAllBridges,
 } from "../../api/bridges.ts";
+import { isSolarMatterEnergy } from "../../branding.ts";
 import { BridgeWizard } from "../../components/bridge/BridgeWizard.tsx";
 import {
   getBridgeIcon,
@@ -498,9 +500,19 @@ export const DashboardPage = () => {
           }}
         >
           <CardContent sx={{ textAlign: "center", py: 5, px: 3 }}>
-            <HubIcon sx={{ fontSize: 56, color: "primary.main", mb: 2 }} />
+            {isSolarMatterEnergy ? (
+              <SolarPowerIcon
+                sx={{ fontSize: 56, color: "primary.main", mb: 2 }}
+              />
+            ) : (
+              <HubIcon sx={{ fontSize: 56, color: "primary.main", mb: 2 }} />
+            )}
             <Typography variant="h5" fontWeight={600} gutterBottom>
-              {t("dashboard.welcome")}
+              {t(
+                isSolarMatterEnergy
+                  ? "dashboard.solarWelcome"
+                  : "dashboard.welcome",
+              )}
             </Typography>
             <Typography
               variant="body1"

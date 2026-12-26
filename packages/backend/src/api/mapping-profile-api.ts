@@ -9,7 +9,9 @@ import type {
 } from "@home-assistant-matter-hub/common";
 import express from "express";
 import type { BridgeService } from "../services/bridges/bridge-service.js";
+import type { HomeAssistantRegistry } from "../services/home-assistant/home-assistant-registry.js";
 import type { EntityMappingStorage } from "../services/storage/entity-mapping-storage.js";
+import { electricalMappingError } from "./electrical-mapping-validation.js";
 import { refreshAfterMappingChange } from "./entity-mapping-api.js";
 
 function configToProfileEntry(
@@ -61,6 +63,7 @@ export function matchProfileEntries(
 export function mappingProfileApi(
   mappingStorage: EntityMappingStorage,
   bridgeService: BridgeService,
+  registry?: HomeAssistantRegistry,
 ): express.Router {
   const router = express.Router();
 
@@ -167,6 +170,8 @@ export function mappingProfileApi(
 
       try {
         const { domain, entityIdPattern, ...config } = entry;
+        const error = registry && electricalMappingError(config, registry);
+        if (error) throw new Error(error);
         // setMapping sanitizes field by field, no list here to drift
         await mappingStorage.setMapping({
           ...config,
